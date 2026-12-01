@@ -64,6 +64,7 @@ _AGENT_CAPABILITIES: dict[str, tuple[AutonomyAction, bool, bool]] = {
     "search_history": (AutonomyAction.LOCAL_READ_ONLY, True, False),
     "historian.search_archive": (AutonomyAction.LOCAL_READ_ONLY, False, False),
     "historian.read_source": (AutonomyAction.LOCAL_READ_ONLY, False, False),
+    "physics_experiment": (AutonomyAction.LOCAL_READ_ONLY, False, False),
 }
 
 

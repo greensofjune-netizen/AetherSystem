@@ -13,6 +13,14 @@ from .los_link import (
     WeatherConditions,
     calculate_los_link_budget,
 )
+from .physics_rnd import (
+    relativity_report,
+    run_grover_demo,
+    simulate_double_slit,
+    simulate_heat_rod,
+    simulate_orbit,
+    simulate_projectile,
+)
 from .quantum_engine import (
     MAX_CIRCUIT_GATES,
     MAX_CIRCUIT_QUBITS,
@@ -74,6 +82,54 @@ class InformationTransportRequest(FormulaRequest):
     bit_error_rate: float = Field(default=0, ge=0, le=1, allow_inf_nan=False)
     seed: int = Field(default=0, strict=True, ge=0, le=2**32 - 1)
     chunk_bytes: int = Field(default=128, strict=True, ge=1, le=4096)
+
+
+class OrbitPhysicsRequest(FormulaRequest):
+    semi_major_axis_m: float = Field(ge=1e6, le=1e13, allow_inf_nan=False)
+    eccentricity: float = Field(default=0.0, ge=0, le=0.9, allow_inf_nan=False)
+    central_mass_kg: float = Field(ge=1e20, le=1e31, allow_inf_nan=False)
+    steps: int = Field(default=5_000, strict=True, ge=1_000, le=100_000)
+
+
+class ProjectilePhysicsRequest(FormulaRequest):
+    speed_mps: float = Field(ge=1e-3, le=10_000, allow_inf_nan=False)
+    launch_angle_deg: float = Field(ge=1, le=89, allow_inf_nan=False)
+    gravity_mps2: float = Field(default=9.80665, ge=1e-3, le=1_000, allow_inf_nan=False)
+    steps: int = Field(default=2_000, strict=True, ge=100, le=100_000)
+
+
+class RelativityPhysicsRequest(FormulaRequest):
+    velocity_fraction_c: float = Field(ge=0, le=0.999999, allow_inf_nan=False)
+    rest_mass_kg: float = Field(default=1.0, ge=1e-30, le=1e6, allow_inf_nan=False)
+    proper_time_s: float = Field(default=1.0, ge=1e-9, le=1e9, allow_inf_nan=False)
+    proper_length_m: float = Field(default=1.0, ge=1e-9, le=1e9, allow_inf_nan=False)
+
+
+class HeatRodPhysicsRequest(FormulaRequest):
+    length_m: float = Field(default=1.0, ge=1e-3, le=100, allow_inf_nan=False)
+    thermal_diffusivity_m2ps: float = Field(
+        default=1e-4, ge=1e-9, le=1, allow_inf_nan=False
+    )
+    left_temp_k: float = Field(default=300.0, ge=1, le=10_000, allow_inf_nan=False)
+    right_temp_k: float = Field(default=400.0, ge=1, le=10_000, allow_inf_nan=False)
+    nodes: int = Field(default=51, strict=True, ge=5, le=201)
+    time_steps: int = Field(default=20_000, strict=True, ge=100, le=100_000)
+
+
+class DoubleSlitPhysicsRequest(FormulaRequest):
+    wavelength_nm: float = Field(default=589.0, ge=100, le=2_000, allow_inf_nan=False)
+    slit_separation_um: float = Field(
+        default=250.0, ge=1, le=10_000, allow_inf_nan=False
+    )
+    slit_width_um: float = Field(default=25.0, ge=0.1, le=1_000, allow_inf_nan=False)
+    screen_distance_m: float = Field(default=1.0, ge=0.01, le=100, allow_inf_nan=False)
+    points: int = Field(default=2_001, strict=True, ge=201, le=20_001)
+
+
+class GroverPhysicsRequest(FormulaRequest):
+    marked_state: Literal["00", "01", "10", "11"]
+    shots: int = Field(default=1_024, strict=True, ge=1, le=MAX_MEASUREMENT_SHOTS)
+    seed: int = Field(default=7, strict=True, ge=0, le=2**32 - 1)
 
 
 def _calculate_quantum(entry: QuantumFormulaRequest) -> dict[str, float]:
@@ -163,6 +219,76 @@ def _simulate_information_transport(
         raise HTTPException(422, str(error)) from error
 
 
+def _physics_orbit(entry: OrbitPhysicsRequest) -> dict[str, object]:
+    try:
+        return simulate_orbit(
+            entry.semi_major_axis_m,
+            entry.eccentricity,
+            entry.central_mass_kg,
+            steps=entry.steps,
+        )
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+
+
+def _physics_projectile(entry: ProjectilePhysicsRequest) -> dict[str, object]:
+    try:
+        return simulate_projectile(
+            entry.speed_mps,
+            entry.launch_angle_deg,
+            gravity_mps2=entry.gravity_mps2,
+            steps=entry.steps,
+        )
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+
+
+def _physics_relativity(entry: RelativityPhysicsRequest) -> dict[str, object]:
+    try:
+        return relativity_report(
+            entry.velocity_fraction_c,
+            rest_mass_kg=entry.rest_mass_kg,
+            proper_time_s=entry.proper_time_s,
+            proper_length_m=entry.proper_length_m,
+        )
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+
+
+def _physics_heat(entry: HeatRodPhysicsRequest) -> dict[str, object]:
+    try:
+        return simulate_heat_rod(
+            length_m=entry.length_m,
+            thermal_diffusivity_m2ps=entry.thermal_diffusivity_m2ps,
+            left_temp_k=entry.left_temp_k,
+            right_temp_k=entry.right_temp_k,
+            nodes=entry.nodes,
+            time_steps=entry.time_steps,
+        )
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+
+
+def _physics_double_slit(entry: DoubleSlitPhysicsRequest) -> dict[str, object]:
+    try:
+        return simulate_double_slit(
+            wavelength_nm=entry.wavelength_nm,
+            slit_separation_um=entry.slit_separation_um,
+            slit_width_um=entry.slit_width_um,
+            screen_distance_m=entry.screen_distance_m,
+            points=entry.points,
+        )
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+
+
+def _physics_grover(entry: GroverPhysicsRequest) -> dict[str, object]:
+    try:
+        return run_grover_demo(entry.marked_state, shots=entry.shots, seed=entry.seed)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+
+
 QUANTUM_CAPABILITY = EngineCapability("formula.quantum", _calculate_quantum)
 QUANTUM_CIRCUIT_CAPABILITY = EngineCapability(
     "formula.quantum-circuit", _simulate_quantum_circuit
@@ -174,11 +300,29 @@ LOS_LINK_CAPABILITY = EngineCapability("formula.los-link", _calculate_los_link)
 INFORMATION_TRANSPORT_CAPABILITY = EngineCapability(
     "formula.information-transport", _simulate_information_transport
 )
+PHYSICS_ORBIT_CAPABILITY = EngineCapability("formula.physics-orbit", _physics_orbit)
+PHYSICS_PROJECTILE_CAPABILITY = EngineCapability(
+    "formula.physics-projectile", _physics_projectile
+)
+PHYSICS_RELATIVITY_CAPABILITY = EngineCapability(
+    "formula.physics-relativity", _physics_relativity
+)
+PHYSICS_HEAT_CAPABILITY = EngineCapability("formula.physics-heat", _physics_heat)
+PHYSICS_DOUBLE_SLIT_CAPABILITY = EngineCapability(
+    "formula.physics-double-slit", _physics_double_slit
+)
+PHYSICS_GROVER_CAPABILITY = EngineCapability("formula.physics-grover", _physics_grover)
 formula_engine.register(QUANTUM_CAPABILITY)
 formula_engine.register(QUANTUM_CIRCUIT_CAPABILITY)
 formula_engine.register(SPIN_NETWORK_CAPABILITY)
 formula_engine.register(LOS_LINK_CAPABILITY)
 formula_engine.register(INFORMATION_TRANSPORT_CAPABILITY)
+formula_engine.register(PHYSICS_ORBIT_CAPABILITY)
+formula_engine.register(PHYSICS_PROJECTILE_CAPABILITY)
+formula_engine.register(PHYSICS_RELATIVITY_CAPABILITY)
+formula_engine.register(PHYSICS_HEAT_CAPABILITY)
+formula_engine.register(PHYSICS_DOUBLE_SLIT_CAPABILITY)
+formula_engine.register(PHYSICS_GROVER_CAPABILITY)
 
 
 @formula_router.post("/api/formulas/quantum")
@@ -214,3 +358,51 @@ def information_transport_formula(
     return request.app.state.engine_runtime.execute(
         INFORMATION_TRANSPORT_CAPABILITY, entry
     )
+
+
+@formula_router.post("/api/formulas/physics/orbit")
+def physics_orbit_formula(
+    entry: OrbitPhysicsRequest, request: Request
+) -> dict[str, object]:
+    return request.app.state.engine_runtime.execute(PHYSICS_ORBIT_CAPABILITY, entry)
+
+
+@formula_router.post("/api/formulas/physics/projectile")
+def physics_projectile_formula(
+    entry: ProjectilePhysicsRequest, request: Request
+) -> dict[str, object]:
+    return request.app.state.engine_runtime.execute(
+        PHYSICS_PROJECTILE_CAPABILITY, entry
+    )
+
+
+@formula_router.post("/api/formulas/physics/relativity")
+def physics_relativity_formula(
+    entry: RelativityPhysicsRequest, request: Request
+) -> dict[str, object]:
+    return request.app.state.engine_runtime.execute(
+        PHYSICS_RELATIVITY_CAPABILITY, entry
+    )
+
+
+@formula_router.post("/api/formulas/physics/heat")
+def physics_heat_formula(
+    entry: HeatRodPhysicsRequest, request: Request
+) -> dict[str, object]:
+    return request.app.state.engine_runtime.execute(PHYSICS_HEAT_CAPABILITY, entry)
+
+
+@formula_router.post("/api/formulas/physics/double-slit")
+def physics_double_slit_formula(
+    entry: DoubleSlitPhysicsRequest, request: Request
+) -> dict[str, object]:
+    return request.app.state.engine_runtime.execute(
+        PHYSICS_DOUBLE_SLIT_CAPABILITY, entry
+    )
+
+
+@formula_router.post("/api/formulas/physics/grover")
+def physics_grover_formula(
+    entry: GroverPhysicsRequest, request: Request
+) -> dict[str, object]:
+    return request.app.state.engine_runtime.execute(PHYSICS_GROVER_CAPABILITY, entry)

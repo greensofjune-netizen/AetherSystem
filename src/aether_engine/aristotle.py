@@ -12,13 +12,28 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from history_matrix_archive import UniversalHistoryArchive
 from matrix_academic_benchmarks import MatrixAcademicBenchmarkSuite
 
 from .astronomy_engine import get_astronomy_engine
 from .autonomy_policy import authorize_agent_capability
+from .formula_routes import (
+    PHYSICS_DOUBLE_SLIT_CAPABILITY,
+    PHYSICS_GROVER_CAPABILITY,
+    PHYSICS_HEAT_CAPABILITY,
+    PHYSICS_ORBIT_CAPABILITY,
+    PHYSICS_PROJECTILE_CAPABILITY,
+    PHYSICS_RELATIVITY_CAPABILITY,
+    DoubleSlitPhysicsRequest,
+    GroverPhysicsRequest,
+    HeatRodPhysicsRequest,
+    OrbitPhysicsRequest,
+    ProjectilePhysicsRequest,
+    RelativityPhysicsRequest,
+    formula_engine,
+)
 from .matrix_evidence_ledger import EvidenceLedgerError, MatrixEvidenceLedger
 from .model_providers import ChatTool, ToolCall
 from .symbiotic_equilibrium import (
@@ -58,10 +73,50 @@ ASTRONOMY_TOOL = ChatTool(
     },
 )
 
+_PHYSICS_EXPERIMENTS = {
+    "orbit": (OrbitPhysicsRequest, PHYSICS_ORBIT_CAPABILITY),
+    "projectile": (ProjectilePhysicsRequest, PHYSICS_PROJECTILE_CAPABILITY),
+    "relativity": (RelativityPhysicsRequest, PHYSICS_RELATIVITY_CAPABILITY),
+    "heat": (HeatRodPhysicsRequest, PHYSICS_HEAT_CAPABILITY),
+    "double_slit": (DoubleSlitPhysicsRequest, PHYSICS_DOUBLE_SLIT_CAPABILITY),
+    "grover": (GroverPhysicsRequest, PHYSICS_GROVER_CAPABILITY),
+}
+PHYSICS_TOOL = ChatTool(
+    "physics_experiment",
+    "Run a bounded local physics simulation verified against its closed-form"
+    " solution. Domains: orbit (semi_major_axis_m, central_mass_kg required),"
+    " projectile (speed_mps, launch_angle_deg required), relativity"
+    " (velocity_fraction_c required), heat, double_slit, and grover"
+    " (marked_state required). Returns numbers with a verification section;"
+    " it is a mathematical model, not a physical measurement.",
+    {
+        "type": "object",
+        "properties": {
+            "domain": {
+                "type": "string",
+                "enum": sorted(_PHYSICS_EXPERIMENTS),
+            },
+            "parameters": {"type": "object"},
+        },
+        "required": ["domain"],
+        "additionalProperties": False,
+    },
+)
+
 
 def matrix_agent_tools(include_history: bool) -> tuple[ChatTool, ...]:
-    tools = (MATRIX_SNAPSHOT_TOOL, ASTRONOMY_TOOL)
+    tools = (MATRIX_SNAPSHOT_TOOL, ASTRONOMY_TOOL, PHYSICS_TOOL)
     return (*tools, HISTORY_SEARCH_TOOL) if include_history else tools
+
+
+def _run_physics_experiment(capability: Any, experiment: Any) -> dict[str, Any]:
+    try:
+        return formula_engine.execute(capability, experiment)
+    except HTTPException as error:
+        LOGGER.warning("Matrix physics experiment rejected parameters: %s", error.detail)
+        raise HTTPException(
+            502, "Local model returned invalid tool arguments."
+        ) from error
 
 
 def execute_matrix_tools(
@@ -108,6 +163,15 @@ def execute_matrix_tools(
                     or not math.isfinite(value)
                 ):
                     raise HTTPException(502, "Local model returned invalid coordinates.")
+        elif call.name == PHYSICS_TOOL.name:
+            domain = call.arguments.get("domain")
+            parameters = call.arguments.get("parameters", {})
+            if (
+                not set(call.arguments) <= {"domain", "parameters"}
+                or domain not in _PHYSICS_EXPERIMENTS
+                or not isinstance(parameters, dict)
+            ):
+                raise HTTPException(502, "Local model returned invalid tool arguments.")
         else:
             raise HTTPException(502, "Local model requested an unsupported action.")
 
@@ -119,6 +183,21 @@ def execute_matrix_tools(
             results.append({
                 "tool": call.name,
                 "data": search_history_records(project, call.arguments["query"], limit=5),
+            })
+        elif call.name == PHYSICS_TOOL.name:
+            model_type, capability = _PHYSICS_EXPERIMENTS[call.arguments["domain"]]
+            try:
+                experiment = model_type.model_validate(
+                    call.arguments.get("parameters", {})
+                )
+            except ValidationError as error:
+                LOGGER.warning("Matrix physics tool arguments were invalid: %s", error)
+                raise HTTPException(
+                    502, "Local model returned invalid tool arguments."
+                ) from error
+            results.append({
+                "tool": call.name,
+                "data": _run_physics_experiment(capability, experiment),
             })
         else:
             observed = datetime.now(timezone.utc)

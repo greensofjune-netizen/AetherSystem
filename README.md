@@ -1337,6 +1337,21 @@ Create a PNG boundary visualization as a base64 data URI with
 NumPy and Matplotlib dependencies with
 `python -m pip install -e ".[spin-network-visualization]"`.
 
+The physics R&D lab exposes six bounded, closed-form-verified simulations as
+engine capabilities (`formula.physics-*`) and endpoints under
+`POST /api/formulas/physics/`: `orbit` (RK4 two-body propagation checked
+against Kepler's laws and energy conservation), `projectile` (checked against
+the textbook drag-free solution), `relativity` (checked against the
+energy-momentum invariant), `heat` (1-D conduction checked against the linear
+steady state), `double-slit` (Fraunhofer fringes checked against
+`x = m*lambda*D/d`), and `grover` (two-qubit Grover search checked against the
+exact amplitude). Every response includes a `verification` section with the
+analytic reference and numeric error so agreement is reported, not assumed.
+These are mathematical simulations, not physical measurements. The same six
+experiments are available to the local Matrix agent as the read-only
+`physics_experiment` tool, allowlisted through the shared fail-closed autonomy
+policy.
+
 The radio LOS estimator is available as `aether-los-link` or
 `python -m aether_engine.los_link`. It estimates great-circle distance, a
 4/3-Earth radio horizon, midpoint curvature/Fresnel clearance, and free-space
