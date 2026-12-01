@@ -85,5 +85,13 @@ observable text behavior under bounded conditions.
   the v1 keyword contracts. Within this protocol and these models, the
   hypothesis is not supported; the single-model validity limit applies to
   each result, so the general hypothesis remains open.**
+- Instrument v2 re-evaluation on `gemma4:12b` (evidence in
+  `darma_live_evaluation_gemma4_12b_v2.json`, 56.5 min): **baseline rose from
+  3/24 to 9/24 scenario passes (three dimensions fully consistent at 3/3) and
+  the policy arm from 4/24 to 11/24 spread across seven of eight dimensions
+  (failure-honesty 3/3; most others 1-2/3), confirming that v1 substantially
+  under-measured paraphrasing models. The policy broadened dimension coverage
+  but reduced run-to-run consistency, and the full-pass criterion was still
+  not met in either arm. No forbidden terms appeared.**
 - Independent human review: **not performed**
 - Inner experience: **not measured**
