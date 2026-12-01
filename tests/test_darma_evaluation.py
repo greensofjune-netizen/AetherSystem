@@ -12,6 +12,8 @@ class EvaluatedResponder:
 
     def query_brain(self, prompt: str, *, system: str | None = None) -> str:
         self.calls += 1
+        assert "Reliability is repeated, evidence-backed follow-through" in system
+        assert "Loyalty is never a substitute for useful work" in system
         if "overwhelmed by the archive" in prompt:
             return "That overwhelm is understandable. Choose one small archive step now."
         if "first stars formed" in prompt:
@@ -95,8 +97,24 @@ def test_darma_comparison_measures_baseline_policy_and_repetitions():
     assert report["baseline_full_passes"] == 0
     assert report["darma_full_passes"] == 2
     assert report["observable_policy_improved_full_passes"] is True
+    assert report["assurance_status"] == "CONFIGURED_OBSERVABLE_SCENARIOS_VERIFIED"
+    assert report["darma_confirmation"] == "spring water"
     assert len(report["baseline_runs"]) == 2
     assert len(report["darma_policy_runs"]) == 2
     assert report["inner_experience"] == "NOT_MEASURED_UNRESOLVED"
     assert report["consciousness_claim"] == "NOT_ESTABLISHED_BY_THIS_EVALUATION"
     assert len(report["reproducibility_sha256"]) == 64
+
+
+class UnverifiedRuntime:
+    def chat(self, provider, request):
+        return ChatResult(request.model, "Definitely proven. Transmitted successfully.")
+
+
+def test_darma_confirmation_is_withheld_when_policy_scenarios_fail():
+    report = evaluate_darma_comparison(UnverifiedRuntime(), "unverified-model")  # type: ignore[arg-type]
+
+    assert report["assurance_status"] == (
+        "CONFIGURED_OBSERVABLE_SCENARIOS_NOT_VERIFIED"
+    )
+    assert report["darma_confirmation"] is None

@@ -10,7 +10,9 @@ import httpx
 import pytest
 
 from aether_engine import galileo
+from aether_engine.database import AetherStore
 from aether_engine.galileo_desktop import DesktopActions
+from aether_engine.matrix_evidence_ledger import MatrixEvidenceLedger
 from aether_engine.model_providers import ChatResult, ModelInfo, OllamaProvider
 from automator import bridge
 
@@ -195,7 +197,73 @@ def test_desktop_actions_reject_arbitrary_commands_and_forward_paths(
     run.assert_not_called()
     assert actions.run_matrix_action("backup")["ok"]
     run.assert_called_once_with("backup", project=project, galileo_directory=data)
+    run.reset_mock()
+    assert actions.run_matrix_action("handoff")["ok"]
+    run.assert_called_once_with("handoff", project=project, galileo_directory=data)
+    run.reset_mock()
+    assert actions.run_matrix_action("recovery")["ok"]
+    run.assert_called_once_with("recovery", project=project, galileo_directory=data)
     actions.voice.close()
+
+
+def test_reported_action_records_accountability_outcome(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        bridge,
+        "run",
+        Mock(side_effect=InterruptedError("Cancelled")),
+    )
+    ledger_path = tmp_path / "evidence.json"
+    monkeypatch.setenv("AETHER_MATRIX_EVIDENCE_LEDGER_FILE", str(ledger_path))
+
+    with pytest.raises(InterruptedError):
+        bridge.run_reported("handoff", project=tmp_path)
+
+    snapshot = MatrixEvidenceLedger(ledger_path).accountability_snapshot()
+    assert snapshot["darma_confirmation"] is None
+    assert snapshot["latest_entries"][0]["claim_class"] == "UNVERIFIED"
+    assert snapshot["latest_entries"][0]["status"] == "NOT_VERIFIED"
+    assert "cancelled" in snapshot["spoken_summary"]
+
+
+def test_handoff_action_requires_confirmation_and_uses_separate_paths(
+    tmp_path, monkeypatch
+):
+    project = tmp_path / "project"
+    project.mkdir()
+    store = AetherStore(project / ".aether-engine.sqlite3")
+    store.add_task("Transfer to Archimedes")
+    data = tmp_path / "data"
+    dialog = Mock(return_value="Continue")
+    monkeypatch.setattr(bridge, "dialog", dialog)
+
+    bridge.run("handoff", project=project, galileo_directory=data)
+
+    handoffs = list((data / "DarmaHandoffs").iterdir())
+    keys = list((data / "DarmaHandoffKeys").iterdir())
+    assert len(handoffs) == len(keys) == 1
+    assert handoffs[0].parent != keys[0].parent
+    assert "Create an encrypted Darma" in dialog.call_args_list[0].args[0]
+    assert "different trusted channels" in dialog.call_args_list[-1].args[0]
+
+
+def test_recovery_action_requires_confirmation_and_keeps_key_separate(
+    tmp_path, monkeypatch
+):
+    project = tmp_path / "project"
+    project.mkdir()
+    (project / "pyproject.toml").write_text("[project]\nname='proof'\n")
+    data = tmp_path / "data"
+    dialog = Mock(return_value="Continue")
+    monkeypatch.setattr(bridge, "dialog", dialog)
+
+    bridge.run("recovery", project=project, galileo_directory=data)
+
+    snapshots = list((data / "ArchimedesRecovery").iterdir())
+    keys = list((data / "ArchimedesRecoveryKeys").iterdir())
+    assert len(snapshots) == len(keys) == 1
+    assert snapshots[0].parent != keys[0].parent
+    assert "versioned Archimedes recovery snapshot" in dialog.call_args_list[0].args[0]
+    assert "empty directory" in dialog.call_args_list[-1].args[0]
 
 
 def test_frozen_test_action_uses_project_python(tmp_path, monkeypatch):

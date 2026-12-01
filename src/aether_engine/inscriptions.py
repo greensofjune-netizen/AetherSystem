@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
 from typing import Any
+
+from quad_lang_engine import DEFAULT_LEXICON_PATH, JsonQuadEngine, QuadLexiconError
 
 _SPACE_PATTERN = re.compile(r"\s+")
 _PHRASEBOOK = {
@@ -44,6 +47,17 @@ _PHRASEBOOK = {
         "meaning": "truth and peace",
     },
 }
+_QUAD_ENGINES: dict[str, JsonQuadEngine] = {}
+
+
+def _quad_engine(path: str | Path | None = None) -> JsonQuadEngine:
+    source = str(Path(path or DEFAULT_LEXICON_PATH).expanduser().resolve())
+    engine = _QUAD_ENGINES.get(source)
+    if engine is None:
+        engine = JsonQuadEngine(source)
+        _QUAD_ENGINES[source] = engine
+    engine.reload()
+    return engine
 
 
 def _normalize(text: str) -> str:
@@ -61,6 +75,33 @@ def render_inscription(text: str) -> dict[str, Any]:
 
     entry = _PHRASEBOOK.get(_normalize(text))
     if entry is None:
+        try:
+            output = _quad_engine().translate_buffer(text)
+        except (QuadLexiconError, OSError, ValueError):
+            output = None
+        if output is not None and not output.unknown:
+            return {
+                "status": "DYNAMIC_LEXICON_APPROXIMATION",
+                "exact_original": text,
+                "modes": {
+                    "english": output.en,
+                    "latin": output.la,
+                    "egyptian_transliteration": output.egy_translit,
+                    "old_babylonian_transliteration": output.akk_translit,
+                },
+                "scripts": {
+                    "egyptian": output.egy_script,
+                    "akkadian": output.akk_script,
+                },
+                "meaning": "Reviewed lexicon concept fan-out; no grammatical claim.",
+                "notice": (
+                    "Dynamic reviewed concept mapping loaded from quad_lang_lexicon.json. "
+                    "This is not a fluent translation or historical grammar engine. "
+                    "Additions hot-load without recompiling the core."
+                ),
+                "lexicon_version": _quad_engine().config["version"],
+                "command_safe": False,
+            }
         return {
             "status": "UNAVAILABLE_NOT_IN_REVIEWED_PHRASEBOOK",
             "exact_original": text,

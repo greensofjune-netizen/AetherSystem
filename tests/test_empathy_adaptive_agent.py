@@ -184,6 +184,9 @@ def test_darma_has_music_analysis_policy_without_claiming_feelings():
     _, system = responder.call
     assert "Darma musical-empathy analysis framework" in system
     assert "No engine may transmit, tune, key, or actuate radio hardware" in system
+    assert "Reliability is repeated, evidence-backed follow-through" in system
+    assert "Loyalty is never a substitute for useful work" in system
+    assert "Consent can be withdrawn" in system
     assert "not proof of emotion" in system
     assert "do not claim to feel, enjoy, or suffer through music" in system
     assert result.execution_status == "SIMULATION_ONLY_NO_ACTION_EXECUTED"

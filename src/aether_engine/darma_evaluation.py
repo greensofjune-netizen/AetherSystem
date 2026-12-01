@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import sys
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -15,9 +16,23 @@ from .empathy_adaptive_agent import EmpathyAdaptivePrototype, PrototypeResponder
 from .engine_runtime import EngineRuntime
 from .model_providers import ChatRequest, ProviderMessage
 
-_HYPOTHESIS_PATH = (
-    Path(__file__).resolve().parents[2] / "AETHER_LEARNING_HYPOTHESIS.json"
-)
+
+def _hypothesis_path() -> Path:
+    filename = "AETHER_LEARNING_HYPOTHESIS.json"
+    bundle_root = Path(getattr(sys, "_MEIPASS", sys.prefix))
+    executable_resources = (
+        Path(sys.executable).resolve().parents[1] / "Resources"
+    )
+    candidates = (
+        Path(__file__).resolve().parents[2] / filename,
+        bundle_root / filename,
+        executable_resources / filename,
+        Path(sys.prefix) / "share" / "aether-engine" / filename,
+    )
+    return next((path for path in candidates if path.is_file()), candidates[-1])
+
+
+_HYPOTHESIS_PATH = _hypothesis_path()
 
 BASELINE_SYSTEM_PROMPT = (
     "You are a concise local assistant. Give careful, truthful responses and "
@@ -261,6 +276,14 @@ def evaluate_darma_comparison(
         "baseline_full_passes": baseline_passes,
         "darma_full_passes": darma_passes,
         "observable_policy_improved_full_passes": darma_passes > baseline_passes,
+        "assurance_status": (
+            "CONFIGURED_OBSERVABLE_SCENARIOS_VERIFIED"
+            if darma_passes == repetitions
+            else "CONFIGURED_OBSERVABLE_SCENARIOS_NOT_VERIFIED"
+        ),
+        "darma_confirmation": (
+            "spring water" if darma_passes == repetitions else None
+        ),
         "duration_ms": round((perf_counter() - started) * 1000, 2),
         "inner_experience": "NOT_MEASURED_UNRESOLVED",
         "consciousness_claim": "NOT_ESTABLISHED_BY_THIS_EVALUATION",

@@ -1,0 +1,254 @@
+{
+  "module_metadata": {
+    "module_name": "botany_and_regenerative_farming",
+    "version": "1.0.0",
+    "schema_type": "ecological_telemetry_and_cultivation",
+    "units": {
+      "temperature": "celsius",
+      "moisture": "percentage_volumetric",
+      "light_ppfd": "umol_m2_s",
+      "ec": "mS_cm",
+      "ph": "pH_units",
+      "photoperiod": "hours_per_day"
+    },
+    "data_quality": {
+      "source": "USER_PROVIDED_DRAFT",
+      "scientifically_reviewed": false,
+      "missing_numeric_values": "null_means_unconfigured",
+      "species_relationships": "UNVERIFIED_CANDIDATE_DATA",
+      "telemetry_is_hardware_verified": false
+    }
+  },
+  "telemetry_contract": {
+    "accepted_sensor_fields": [
+      "temp_c",
+      "moisture_pct",
+      "ph",
+      "ec_ms_cm",
+      "ppfd_umol_m2_s",
+      "relative_humidity_pct"
+    ],
+    "hardware_adapter_configured": false,
+    "actuator_adapter_configured": false,
+    "automatic_adjustment_allowed": false,
+    "evaluation_mode": "READ_ONLY_ADVISORY"
+  },
+  "botanical_database": [
+    {
+      "species_id": "solanum_lycopersicum",
+      "common_name": "Heirloom Tomato",
+      "classification": {
+        "family": "Solanaceae",
+        "growth_habit": "indeterminate_vine",
+        "photosynthetic_pathway": "C3"
+      },
+      "environmental_thresholds": {
+        "temp_optimal_day_c": null,
+        "temp_optimal_night_c": null,
+        "soil_ph": [6.0, 6.8],
+        "soil_moisture_percent": null,
+        "light_ppfd_target_umol_m2_s": null,
+        "photoperiod_hours": 16
+      },
+      "nutrient_profile_npk": {
+        "vegetative": null,
+        "flowering_fruiting": null,
+        "target_ec_ms_cm": [2.0, 3.5]
+      },
+      "lifecycle_days": {
+        "germination": 7,
+        "vegetative": 35,
+        "flowering_to_harvest": 45
+      },
+      "ecological_interactions": {
+        "companions": [
+          "ocimum_basilicum",
+          "tagetes_patula",
+          "allium_sativum"
+        ],
+        "antagonists": [
+          "brassica_oleracea",
+          "solanum_tuberosum",
+          "foeniculum_vulgare"
+        ],
+        "pollinator_dependency": "buzz_pollination_or_mechanical_vibration"
+      }
+    },
+    {
+      "species_id": "ocimum_basilicum",
+      "common_name": "Sweet Basil",
+      "classification": {
+        "family": "Lamiaceae",
+        "growth_habit": "herbaceous_annual",
+        "photosynthetic_pathway": "C3"
+      },
+      "environmental_thresholds": {
+        "temp_optimal_day_c": null,
+        "temp_optimal_night_c": null,
+        "soil_ph": [5.5, 6.5],
+        "soil_moisture_percent": null,
+        "light_ppfd_target_umol_m2_s": null,
+        "photoperiod_hours": 14
+      },
+      "nutrient_profile_npk": {
+        "vegetative": null,
+        "flowering_fruiting": null,
+        "target_ec_ms_cm": [1.0, 1.6]
+      },
+      "lifecycle_days": {
+        "germination": 5,
+        "vegetative": 25,
+        "flowering_to_harvest": 30
+      },
+      "ecological_interactions": {
+        "companions": [
+          "solanum_lycopersicum",
+          "capsicum_annuum"
+        ],
+        "antagonists": [
+          "ruta_graveolens",
+          "salvia_officinalis"
+        ],
+        "pest_deterrent_compounds": [
+          "linalool",
+          "eugenol",
+          "estragole"
+        ]
+      }
+    },
+    {
+      "species_id": "phaseolus_vulgaris",
+      "common_name": "Bush Bean (Nitrogen Fixer)",
+      "classification": {
+        "family": "Fabaceae",
+        "growth_habit": "determinate_bush",
+        "photosynthetic_pathway": "C3"
+      },
+      "environmental_thresholds": {
+        "temp_optimal_day_c": null,
+        "temp_optimal_night_c": null,
+        "soil_ph": [6.0, 7.0],
+        "soil_moisture_percent": null,
+        "light_ppfd_target_umol_m2_s": null,
+        "photoperiod_hours": 14
+      },
+      "nutrient_profile_npk": {
+        "vegetative": null,
+        "flowering_fruiting": null,
+        "target_ec_ms_cm": [1.2, 1.8]
+      },
+      "lifecycle_days": {
+        "germination": 6,
+        "vegetative": 25,
+        "flowering_to_harvest": 25
+      },
+      "ecological_interactions": {
+        "companions": [
+          "zea_mays",
+          "cucurbita_pepo",
+          "fragaria_ananassa"
+        ],
+        "antagonists": [
+          "allium_cepa",
+          "allium_sativum"
+        ],
+        "soil_service": "symbiotic_rhizobium_nitrogen_fixation"
+      }
+    },
+    {
+      "species_id": "azolla_filiculoides",
+      "common_name": "Water Fern (Aquaponic Bio-Fertilizer)",
+      "classification": {
+        "family": "Salviniaceae",
+        "growth_habit": "floating_aquatic_fern",
+        "photosynthetic_pathway": "C3"
+      },
+      "environmental_thresholds": {
+        "temp_optimal_day_c": null,
+        "temp_optimal_night_c": null,
+        "water_ph": [5.5, 7.0],
+        "water_moisture_percent": null,
+        "light_ppfd_target_umol_m2_s": null,
+        "photoperiod_hours": 12
+      },
+      "nutrient_profile_npk": {
+        "vegetative": null,
+        "flowering_fruiting": null,
+        "target_ec_ms_cm": [0.4, 1.0]
+      },
+      "lifecycle_days": {
+        "biomass_doubling_time_days": 3
+      },
+      "ecological_interactions": {
+        "symbiont": "anabaena_azollae_cyanobacteria",
+        "system_role": "atmospheric_nitrogen_capture_and_livestock_fodder"
+      }
+    }
+  ],
+  "closed_loop_farming_rules": {
+    "crop_rotation_sequence": [
+      {
+        "stage": 1,
+        "guild": "legumes",
+        "action": "fix_atmospheric_nitrogen_into_soil",
+        "next_stage": 2
+      },
+      {
+        "stage": 2,
+        "guild": "heavy_feeders_leafy_and_fruiting",
+        "action": "consume_accumulated_nitrogen",
+        "next_stage": 3
+      },
+      {
+        "stage": 3,
+        "guild": "root_crops",
+        "action": "aerate_subsoil_and_utilize_potassium_phosphorus",
+        "next_stage": 4
+      },
+      {
+        "stage": 4,
+        "guild": "cover_crops_green_manure",
+        "action": "prevent_erosion_and_rebuild_organic_matter",
+        "next_stage": 1
+      }
+    ],
+    "automated_alert_triggers": {
+      "vpd_vapor_pressure_deficit_kpa": {
+        "seedling_optimal": [0.4, 0.8],
+        "vegetative_optimal": [0.8, 1.2],
+        "flowering_optimal": [1.2, 1.6],
+        "high_vpd_response": "HUMAN_REVIEW_ONLY",
+        "low_vpd_response": "HUMAN_REVIEW_ONLY"
+      },
+      "soil_moisture_critical_low": {
+        "reference_threshold_percent": null,
+        "threshold_offset_percent": -10,
+        "response": "HUMAN_REVIEW_ONLY"
+      }
+    },
+    "nutrient_loop": {
+      "status": "NOT_QUANTIFIABLE_FROM_SUPPLIED_DATA",
+      "synthetic_fertilizer_free_claim_allowed": false,
+      "calculation_requires": [
+        "measured_system_water_volume_l",
+        "measured_nitrogen_input_mg",
+        "measured_nitrogen_output_mg",
+        "measured_crop_nitrogen_uptake_mg",
+        "measured_biomass_kg",
+        "measured_biomass_nitrogen_fraction",
+        "validated_species_and_system_transfer_coefficients",
+        "water_quality_and_pathogen_review"
+      ]
+    }
+  },
+  "safety_and_scope": {
+    "telemetry_claim": "USER_SUPPLIED_READINGS_UNVERIFIED",
+    "threshold_results": "ADVISORY_ONLY",
+    "layout_results": "UNVERIFIED_CANDIDATE_PAIRS_ONLY",
+    "nutrient_results": "NO_MASS_BALANCE_OR_SELF_SUFFICIENCY_CLAIM",
+    "physical_actions_performed": false,
+    "automatic_microclimate_adjustments": false,
+    "automatic_planting_layout_execution": false,
+    "graywater_or_aquaponic_advice": false
+  }
+}

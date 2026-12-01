@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "scope": "REFERENCE_ONLY_NO_PHYSICAL_ACTUATION",
+  "allowed": [
+    "serialize_coordinate_frames",
+    "parse_coordinate_frames",
+    "validate_finite_values",
+    "simulate_trajectory_messages",
+    "review_controller_specific_source"
+  ],
+  "blocked": [
+    "bind_network_socket",
+    "transmit_robot_frames",
+    "publish_ros2_trajectory",
+    "execute_abb_motion",
+    "execute_kuka_motion",
+    "execute_fanuc_motion",
+    "write_fanuc_position_or_integer_register",
+    "stream_live_gcode_over_serial",
+    "enable_spindle_heater_extruder_or_cutting_tool",
+    "bypass_safety_controller",
+    "claim_hardware_validation"
+  ],
+  "required_before_physical_use": [
+    "identified_robot_controller_and_firmware",
+    "manufacturer toolchain validation",
+    "robot-specific kinematic and workspace review",
+    "verified work object, tool, payload, speed, and zone limits",
+    "verified emergency stop and safety PLC interlocks",
+    "independent dry-run in a guarded simulator",
+    "bounded physical test plan",
+    "action-specific human approval"
+  ]
+}

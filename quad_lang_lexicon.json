@@ -1,0 +1,25 @@
+{
+  "engine_multilingual_config": {
+    "version": "1.0.0",
+    "mode": "simultaneous_live_fanout",
+    "debounce_ms": 150,
+    "active_languages": ["en", "la", "egy", "akk"],
+    "language_metadata": {
+      "en": {"name": "English", "script": "Latn", "direction": "ltr", "fallback_font": "Inter, sans-serif"},
+      "la": {"name": "Latin", "script": "Latn", "direction": "ltr", "fallback_font": "EB Garamond, serif"},
+      "egy": {"name": "Middle Egyptian", "script": "Egyp", "direction": "ltr", "unicode_block": "U+13000-U+1342F", "fallback_font": "Noto Sans Egyptian Hieroglyphs"},
+      "akk": {"name": "Akkadian", "script": "Xsux", "direction": "ltr", "unicode_block": "U+12000-U+123FF", "fallback_font": "Noto Sans Cuneiform"}
+    }
+  },
+  "lexicon": [
+    {"id": "concept_peace", "en": ["peace", "harmony", "contentment"], "la": {"word": "pax", "aliases": ["pax", "pacis"]}, "egy": {"translit": "ḥtp", "aliases": ["htp", "hotep"], "script": "𓊵𓏏𓊪"}, "akk": {"translit": "šalāmu", "aliases": ["shalamu", "salamu"], "script": "𒁲𒈬"}},
+    {"id": "concept_life", "en": ["life", "living", "existence"], "la": {"word": "vita", "aliases": ["vita", "vitae"]}, "egy": {"translit": "ꜥnḫ", "aliases": ["ankh", "anx"], "script": "𓋹"}, "akk": {"translit": "balāṭu", "aliases": ["balatu"], "script": "𒋾"}},
+    {"id": "concept_sun", "en": ["sun", "day", "solar"], "la": {"word": "sol", "aliases": ["sol", "solis"]}, "egy": {"translit": "rꜥ", "aliases": ["ra", "re"], "script": "𓇳"}, "akk": {"translit": "šamšu", "aliases": ["shamash", "shamsu"], "script": "𒀭𒌓"}},
+    {"id": "concept_light", "en": ["light", "radiance", "spirit"], "la": {"word": "lux", "aliases": ["lux", "lucis", "lumen"]}, "egy": {"translit": "ꜣḫw", "aliases": ["akhu", "akh"], "script": "𓅜"}, "akk": {"translit": "nūru", "aliases": ["nuru", "nur"], "script": "𒉡𒊒"}},
+    {"id": "concept_heart", "en": ["heart", "mind", "core"], "la": {"word": "cor", "aliases": ["cor", "cordis", "animus"]}, "egy": {"translit": "jb", "aliases": ["ib", "jb"], "script": "𓄣"}, "akk": {"translit": "libbu", "aliases": ["libbu", "libbi"], "script": "𒊮"}},
+    {"id": "concept_truth", "en": ["truth", "order", "justice", "equilibrium"], "la": {"word": "veritas", "aliases": ["veritas", "aequitas"]}, "egy": {"translit": "mꜣꜥt", "aliases": ["maat", "ma'at"], "script": "𓆄"}, "akk": {"translit": "kittu", "aliases": ["kittu", "kittum"], "script": "𒆤𒌅"}},
+    {"id": "concept_water", "en": ["water", "ocean", "sea", "wave"], "la": {"word": "aqua", "aliases": ["aqua", "mare", "unda"]}, "egy": {"translit": "mw", "aliases": ["mu", "mw"], "script": "𓈗"}, "akk": {"translit": "mû", "aliases": ["mu", "tiamat"], "script": "𒀀"}},
+    {"id": "concept_sky", "en": ["sky", "heaven", "cosmos", "stars"], "la": {"word": "caelum", "aliases": ["caelum", "astra"]}, "egy": {"translit": "pt", "aliases": ["pet", "pt"], "script": "𓇯"}, "akk": {"translit": "šamû", "aliases": ["shamu", "anu"], "script": "𒀭"}},
+    {"id": "concept_knowledge", "en": ["knowledge", "wisdom", "skill", "craft"], "la": {"word": "scientia", "aliases": ["scientia", "sapientia", "ars"]}, "egy": {"translit": "rḫ", "aliases": ["rekh", "rx"], "script": "𓂋𓐍"}, "akk": {"translit": "nēmequ", "aliases": ["nemequ"], "script": "𒉆𒆠"}}
+  ]
+}

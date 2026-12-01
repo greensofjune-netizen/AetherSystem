@@ -1,0 +1,96 @@
+{
+  "project_id": "T-FARM-001",
+  "purpose": "Parametric draft for a tomato plant support prototype; not a certified load-bearing product.",
+  "status": "PARAMETRIC_DRAFT_NOT_LOAD_RATED",
+  "crop": "tomato",
+  "design_targets": {
+    "load_target_kg": 4,
+    "vertical_support_interval_mm": 600,
+    "base_width_mm": 50,
+    "base_depth_mm": 50,
+    "prototype_height_mm": 600
+  },
+  "base_candidate_comparison": {
+    "selection_status": "UNDECIDED_PENDING_REVIEW",
+    "dimensions_are_base_plate_only": true,
+    "candidates": [
+      {
+        "id": "original_30_by_50_mm",
+        "base_width_mm": 30,
+        "base_depth_mm": 50,
+        "geometry_status": "NOT_MODELED",
+        "review_note": "The existing 42 mm diameter post would overhang the 30 mm base width; a different geometry needs design and review."
+      },
+      {
+        "id": "current_50_by_50_mm",
+        "base_width_mm": 50,
+        "base_depth_mm": 50,
+        "geometry_status": "CURRENT_REFERENCE_PARAMETERS_NOT_VERIFIED",
+        "review_note": "Matches the current OpenSCAD reference parameters, not a validated or selected final design."
+      }
+    ],
+    "structural_stability_or_root_safety_proven": false
+  },
+  "geometric_controls": {
+    "rounded_base": true,
+    "hollow_post": true,
+    "ground_penetrating_tip": false,
+    "drainage_paths": true,
+    "plant_tie_slots": true
+  },
+  "required_machine_profile_fields": [
+    "printer_model",
+    "firmware",
+    "build_volume_mm",
+    "nozzle_mm",
+    "material",
+    "bed_and_nozzle_temperature_c",
+    "cooling",
+    "safe_feed_rate_mm_min"
+  ],
+  "selected_material": {
+    "candidate": "PETG",
+    "use_scope": "INDOOR_DIMENSIONAL_FIT_AND_SLICER_REVIEW_ONLY",
+    "manufacturer_profile_verified": false,
+    "outdoor_claim": "NOT_EVALUATED"
+  },
+  "candidate_materials": {
+    "preferred_for_prototype": "PETG from a reviewed supplier",
+    "not_assumed_outdoor_safe": [
+      "uncoated PLA",
+      "unknown recycled filament",
+      "food-contact filament without independent evidence"
+    ]
+  },
+  "validation_gates": [
+    "OpenSCAD render/export completes",
+    "mesh is manifold and within printer volume",
+    "slicer preview reviewed for overhangs and weak layer orientation",
+    "material datasheet reviewed for UV and temperature use",
+    "base and root-zone placement reviewed to avoid sharp edges and root damage",
+    "tie material and plant-contact edges reviewed",
+    "static load coupon test completed in the intended print orientation",
+    "four-point stability test completed on representative soil substitute",
+    "controlled outdoor/weather exposure test completed",
+    "result reviewed before any 2-4 kg field claim"
+  ],
+  "blocked_claims": [
+    "supports 2-4 kg",
+    "UV resistant",
+    "root safe",
+    "field safe",
+    "food safe",
+    "certified"
+  ],
+  "attachment_method": "Rounded slots for reusable soft plant ties",
+  "printer_readiness": {
+    "printer_model": "Felix Single",
+    "firmware": "UNKNOWN",
+    "build_volume_mm": "UNKNOWN",
+    "nozzle_mm": "UNKNOWN",
+    "material_profile": "UNKNOWN",
+    "slicer_profile": "UNKNOWN",
+    "gcode_export_allowed": false
+  },
+  "physical_actions": "BLOCKED_PENDING_MACHINE_PROFILE_SIMULATION_AND_APPROVAL"
+}

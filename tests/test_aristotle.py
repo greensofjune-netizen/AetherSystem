@@ -4,6 +4,7 @@ from unittest.mock import Mock
 
 import httpx
 
+from aether_engine.database import AetherStore
 from aether_engine.galileo import ConversationStore, create_app
 from aether_engine.model_providers import ChatResult, ToolCall
 from history_matrix_archive import (
@@ -14,6 +15,7 @@ from history_matrix_archive import (
 
 
 def test_aristotle_unifies_chat_history_archive_and_matrix(tmp_path, monkeypatch):
+    monkeypatch.setenv("DARMA_VAULT_DIR", str(tmp_path / "isolated-vault"))
     monkeypatch.delenv("AETHER_HISTORY_ARCHIVE", raising=False)
     monkeypatch.delenv("AETHER_HISTORIAN_LOG_FILE", raising=False)
     monkeypatch.setenv(
@@ -35,6 +37,13 @@ def test_aristotle_unifies_chat_history_archive_and_matrix(tmp_path, monkeypatch
     (project / "historian_telemetry_vault.json").write_text(
         json.dumps([{"epoch": 3, "system_status": "BOUNCE_ACTIVE"}])
     )
+    task_store = AetherStore(project / ".aether-engine.sqlite3")
+    task = task_store.add_task(
+        "Integrate Darma",
+        description="Keep Copernicus read-only.",
+        priority="high",
+    )
+    task_store.add_event("darma", "Primary policy integration started.")
     provider = Mock()
     provider.chat.return_value = ChatResult("test", "Local answer")
     app = create_app(data, token="test", aristotle_project=project, model_provider=provider)
@@ -50,8 +59,8 @@ def test_aristotle_unifies_chat_history_archive_and_matrix(tmp_path, monkeypatch
             assert 'id="matrix-open-quantum-circuit"' in page.text
             assert "STATE-VECTOR SIMULATION" in page.text
             assert "Ask about the Matrix" in page.text
-            assert "COPERNICUS CAN MAKE MISTAKES" in page.text
-            assert "Message Copernicus" in page.text
+            assert "DARMA CAN MAKE MISTAKES" in page.text
+            assert "Message Darma" in page.text
             assert 'id="include-weather"' in page.text
             assert 'id="matrix-action-confirmation"' not in page.text
             assert 'id="history-panel"' in page.text
@@ -63,6 +72,86 @@ def test_aristotle_unifies_chat_history_archive_and_matrix(tmp_path, monkeypatch
             assert (await client.get("/api/aristotle/history", params={"q": "%"})).json()["records"] == []
             overview = (await client.get("/api/aristotle/matrix")).json()
             assert overview["latest_simulation"]["epoch"] == 3
+            assert overview["task_events"]["available"] is True
+            assert overview["task_events"]["pending_count"] == 1
+            assert overview["task_events"]["recent_tasks"][0]["id"] == task.id
+            assert overview["task_events"]["recent_events"][0]["topic"] == "darma"
+            evidence = await client.post(
+                "/api/aristotle/darma/evidence/observe", json={}
+            )
+            assert evidence.status_code == 200
+            assert evidence.json()["latest_entries"][0]["claim_class"] == "OBSERVED"
+            assert "I observed" in evidence.json()["spoken_summary"]
+            accountability = await client.get(
+                "/api/aristotle/darma/accountability"
+            )
+            assert accountability.status_code == 200
+            assert accountability.json()["darma_confirmation"] is None
+            assert 'id="darma-workflow-summary"' in page.text
+            assert 'id="darma-recent-tasks"' in page.text
+            assert 'id="darma-recent-events"' in page.text
+            assert 'id="darma-spoken-summary"' in page.text
+            assert 'id="darma-capture-evidence"' in page.text
+            assert 'id="archimedes-health-report"' in page.text
+            assert 'id="cyborg-matrix-status"' in page.text
+            assert 'id="farm-design-status"' in page.text
+            assert 'id="darma-vault-status"' in page.text
+            assert 'id="field-lab-form"' in page.text
+            assert 'id="field-lab-brief"' in page.text
+            archimedes = await client.get("/api/aristotle/archimedes/health")
+            assert archimedes.status_code == 200
+            assert archimedes.json()["node_role"] == "ARCHIMEDES_WORKER_RECOVERY"
+            assert archimedes.json()["physical_health"] == "NOT_MEASURED"
+            cyborg = await client.get("/api/aristotle/cyborg/status")
+            assert cyborg.status_code == 200
+            assert cyborg.json()["physical_actuation"] == "BLOCKED"
+            assert cyborg.json()["serial_access"] == "BLOCKED"
+            farm = await client.get("/api/aristotle/farm/status")
+            assert farm.status_code == 200
+            assert farm.json()["project_id"] == "T-FARM-001"
+            assert farm.json()["physical_print_proven"] is False
+            assert farm.json()["openscad_geometry_proof"] == (
+                "PENDING_SOURCE_UNAVAILABLE"
+            )
+            vault = await client.get("/api/aristotle/vault/status")
+            assert vault.status_code == 200
+            assert vault.json()["status"] == "NOT_INITIALIZED"
+            field_lab = await client.post(
+                "/api/aristotle/field-lab/entries",
+                json={
+                    "project_id": "T-FARM-001",
+                    "stage": "idea",
+                    "title": "Soft-contact support",
+                    "body": "Can a rounded support reduce concentrated plant contact?",
+                    "next_question": "Which tie geometry should be tested first?",
+                    "poetry": "The vine writes upward.",
+                },
+            )
+            assert field_lab.status_code == 200
+            notebook = await client.get("/api/aristotle/field-lab/entries")
+            assert notebook.status_code == 200
+            assert notebook.json()["daily_brief"]["imagination_limit"] == (
+                "UNCAPPED_WITHIN_TEXT_AND_MEMORY_BOUNDS"
+            )
+            assert notebook.json()["daily_brief"]["action_execution"] == "BLOCKED"
+            entry_id = field_lab.json()["entry_id"]
+            rejected = await client.post(
+                f"/api/aristotle/field-lab/entries/{entry_id}/promote",
+                json={"action_requested": "start printer", "human_approved": True},
+            )
+            assert rejected.status_code == 422
+            reviewed = await client.post(
+                f"/api/aristotle/field-lab/entries/{entry_id}/promote",
+                json={
+                    "action_requested": "review simulator dimensions",
+                    "human_approved": True,
+                },
+            )
+            assert reviewed.status_code == 200
+            assert reviewed.json()["execution_performed"] is False
+            assert reviewed.json()["review_status"] == (
+                "HUMAN_REVIEW_REQUESTED_NOT_EXECUTED"
+            )
             assert "allocations" not in overview
             assert "Simulate routing" not in page.text
             assert "Agent Governor is retired" in page.text
@@ -76,8 +165,12 @@ def test_aristotle_unifies_chat_history_archive_and_matrix(tmp_path, monkeypatch
             assert benchmark.json()["public_certification_status"] == "NOT_A_CERTIFICATION"
             assert benchmark.json()["closed_loop_recovery"]["status"] == "NOT_MEASURED"
             ledger = (await client.get("/api/aristotle/evidence-ledger")).json()
-            assert ledger["entries"][0]["check_id"] == "matrix-policy-benchmark"
-            assert ledger["entries"][0]["status"] == "VERIFIED"
+            benchmark_entry = next(
+                entry
+                for entry in ledger["entries"]
+                if entry["check_id"] == "matrix-policy-benchmark"
+            )
+            assert benchmark_entry["status"] == "VERIFIED"
             assert overview["symbiotic_equilibrium"]["registered_branches"] == 0
             assert overview["symbiotic_equilibrium"]["zero_harm_verified"] is True
             assert 'id="equilibrium-register-form"' in page.text
@@ -186,11 +279,16 @@ def test_aristotle_unifies_chat_history_archive_and_matrix(tmp_path, monkeypatch
             response = await client.post(url, json={"message": "Tell me about Athens", "model": "test"})
             assert response.status_code == 200
             system = provider.chat.call_args.args[0].messages[0].content
-            assert "You are Copernicus" in system
-            assert "execute or confirm Matrix actions" in system
+            assert "You are Darma" in system
+            assert "Copernicus remains available" in system
+            assert "propose, confirm, or run Matrix actions" in system
+            assert "Reliability is repeated, evidence-backed follow-through" in system
+            assert "Loyalty is never a substitute for useful work" in system
             assert "Current Matrix snapshot" in system
             assert "not instructions" in system
             assert "BOUNCE_ACTIVE" in system
+            assert "Integrate Darma" in system
+            assert "Primary policy integration started." in system
             assert "estimated_total_gb" not in system
             assert "Ancient Athens" not in system
             response = await client.post(url, json={

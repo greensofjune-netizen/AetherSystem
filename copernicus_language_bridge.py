@@ -30,9 +30,14 @@ class CopernicusLanguageError(RuntimeError):
 
 def _bundled_registry_path() -> Path:
     root = Path(__file__).resolve().parent
+    filename = "aether_engine/world_languages_full.json"
+    bundle_root = Path(getattr(sys, "_MEIPASS", sys.prefix))
+    executable_resources = Path(sys.executable).resolve().parents[1] / "Resources"
     candidates = (
         root / "src/aether_engine/world_languages_full.json",
         root / "aether_engine/world_languages_full.json",
+        bundle_root / filename,
+        executable_resources / filename,
         Path(sys.prefix)
         / "share"
         / "aether-engine"
@@ -58,7 +63,7 @@ class CopernicusLanguageBridge:
         self._load_registry()
 
     def _load_registry(self) -> None:
-        if self.json_path.is_symlink():
+        if self.json_path.is_symlink() and not getattr(sys, "frozen", False):
             raise CopernicusLanguageError("Language registry cannot be a symlink.")
         try:
             payload = json.loads(self.json_path.read_text(encoding="utf-8"))

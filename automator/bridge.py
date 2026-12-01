@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import sqlite3
@@ -17,6 +18,7 @@ from urllib.parse import quote
 from aether_engine.backups import secure_backup_directory, write_backup
 from aether_engine.database import AetherStore
 from aether_engine.historian_behavior import AetherHistorian, OllamaConnectionError
+from aether_engine.matrix_evidence_ledger import MatrixEvidenceLedger
 
 PROJECT = Path(__file__).resolve().parents[1]
 MODEL = "atlas-qwen-coder:latest"
@@ -230,6 +232,85 @@ def run(
         )
         aether, galileo = backup_databases(project, galileo_dir)
         dialog(f"Backups created:\n\n{aether}\n\n{galileo}")
+    elif action == "handoff":
+        from aether_engine.darma_handoff import create_handoff
+
+        galileo_dir = (
+            galileo_directory
+            or Path(
+                os.environ.get(
+                    "GALILEO_DATA_DIR",
+                    str(Path.home() / "Library" / "Application Support" / "Galileo"),
+                )
+            ).expanduser()
+        )
+        dialog(
+            "Create an encrypted Darma task/event handoff for transfer to "
+            "Archimedes? The separate one-time key must be transferred through "
+            "a different trusted channel.",
+            confirm=True,
+        )
+        handoff_dir = galileo_dir / "DarmaHandoffs"
+        key_dir = galileo_dir / "DarmaHandoffKeys"
+        for directory in (handoff_dir, key_dir):
+            if directory.is_symlink():
+                raise ValueError(f"Handoff directory cannot be a symlink: {directory}")
+            directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+            directory.chmod(0o700)
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
+        report = create_handoff(
+            AetherStore(
+                os.environ.get(
+                    "AETHER_DATABASE_PATH",
+                    str(project / ".aether-engine.sqlite3"),
+                )
+            ),
+            handoff_dir / f"darma-handoff-{stamp}.json",
+            key_dir / f"darma-key-{stamp}.txt",
+        )
+        dialog(
+            "Encrypted handoff created:\n\n"
+            f"{report['handoff']}\n\nSeparate one-time key:\n\n"
+            f"{report['key_file']}\n\nTransfer these through different trusted channels."
+        )
+    elif action == "recovery":
+        from aether_engine.archimedes_recovery import create_recovery_snapshot
+
+        galileo_dir = (
+            galileo_directory
+            or Path(
+                os.environ.get(
+                    "GALILEO_DATA_DIR",
+                    str(Path.home() / "Library" / "Application Support" / "Galileo"),
+                )
+            ).expanduser()
+        )
+        dialog(
+            "Create an encrypted, versioned Archimedes recovery snapshot? "
+            "It excludes model weights, virtual environments, build caches, "
+            "logs, environment files, and existing key files.",
+            confirm=True,
+        )
+        snapshot_dir = galileo_dir / "ArchimedesRecovery"
+        key_dir = galileo_dir / "ArchimedesRecoveryKeys"
+        for directory in (snapshot_dir, key_dir):
+            if directory.is_symlink():
+                raise ValueError(f"Recovery directory cannot be a symlink: {directory}")
+            directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+            directory.chmod(0o700)
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
+        report = create_recovery_snapshot(
+            project,
+            snapshot_dir / f"archimedes-recovery-{stamp}.json",
+            key_dir / f"archimedes-recovery-{stamp}.key",
+        )
+        dialog(
+            "Encrypted recovery snapshot created:\n\n"
+            f"{report['snapshot']}\n\nSeparate key:\n\n{report['key_file']}\n\n"
+            f"Manifest files: {report['file_count']}\n\n"
+            "Copy these through separate trusted channels and restore into an "
+            "empty directory before treating the snapshot as recovery-ready."
+        )
     else:
         raise ValueError(f"Unknown action: {action}")
 
@@ -238,7 +319,7 @@ def run_reported(
     action: str, *, project: Path = PROJECT, galileo_directory: Path | None = None
 ) -> None:
     """Record action metadata in Matrix without storing prompts or responses."""
-    if action not in {"launch", "prompt", "test", "backup"}:
+    if action not in {"launch", "prompt", "test", "backup", "handoff", "recovery"}:
         raise ValueError(f"Unknown action: {action}")
     database = Path(
         os.environ.get("AETHER_DATABASE_PATH", str(project / ".aether-engine.sqlite3"))
@@ -247,20 +328,31 @@ def run_reported(
     started = perf_counter()
 
     def report(outcome: str) -> None:
-        store.add_event(
-            "automator",
-            json.dumps(
-                {
-                    "node": "MATRIX",
-                    "component": "automator",
-                    "action": action,
-                    "outcome": outcome,
-                    "duration_ms": round((perf_counter() - started) * 1000, 2),
-                    "model": MODEL if action == "prompt" else None,
-                },
-                separators=(",", ":"),
-            ),
-        )
+        payload = {
+            "node": "MATRIX",
+            "component": "automator",
+            "action": action,
+            "outcome": outcome,
+            "duration_ms": round((perf_counter() - started) * 1000, 2),
+            "model": MODEL if action == "prompt" else None,
+        }
+        serialized = json.dumps(payload, separators=(",", ":"))
+        store.add_event("automator", serialized)
+        configured_ledger = os.environ.get("AETHER_MATRIX_EVIDENCE_LEDGER_FILE")
+        if configured_ledger:
+            ledger_path = Path(configured_ledger).expanduser()
+        else:
+            ledger_path = (
+                galileo_directory / "matrix-evidence-ledger.json"
+                if galileo_directory is not None
+                else project / ".aether-darma-evidence.json"
+            )
+        if action in {"test", "backup", "handoff", "recovery"}:
+            MatrixEvidenceLedger(ledger_path).record_darma_action(
+                action,
+                outcome,
+                hashlib.sha256(serialized.encode("utf-8")).hexdigest(),
+            )
 
     report("started")
     try:
@@ -283,7 +375,10 @@ def run_reported(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("launch", "prompt", "test", "backup"))
+    parser.add_argument(
+        "action",
+        choices=("launch", "prompt", "test", "backup", "handoff", "recovery"),
+    )
     args = parser.parse_args()
     try:
         run_reported(args.action)

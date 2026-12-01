@@ -597,6 +597,73 @@ class AetherStore:
             )
         return len(tasks), len(events)
 
+    def merge_data(self, payload: object) -> dict[str, object]:
+        tasks, events = self.validate_export(payload)
+        task_conflicts: list[int] = []
+        event_conflicts: list[int] = []
+        tasks_added = 0
+        events_added = 0
+        with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            for task in tasks:
+                current = connection.execute(
+                    "SELECT * FROM tasks WHERE id = ?", (task["id"],)
+                ).fetchone()
+                if current is None:
+                    connection.execute(
+                        """
+                        INSERT INTO tasks
+                            (id, title, description, status, priority, due_date,
+                             created_at, updated_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            task["id"],
+                            task["title"],
+                            task["description"],
+                            task["status"],
+                            task["priority"],
+                            task["due_date"],
+                            task["created_at"],
+                            task["updated_at"],
+                        ),
+                    )
+                    tasks_added += 1
+                elif dict(current) != task:
+                    task_conflicts.append(int(task["id"]))
+            for event in events:
+                current = connection.execute(
+                    "SELECT * FROM events WHERE id = ?", (event["id"],)
+                ).fetchone()
+                if current is None:
+                    connection.execute(
+                        """
+                        INSERT INTO events (id, topic, message, created_at)
+                        VALUES (?, ?, ?, ?)
+                        """,
+                        (
+                            event["id"],
+                            event["topic"],
+                            event["message"],
+                            event["created_at"],
+                        ),
+                    )
+                    events_added += 1
+                elif dict(current) != event:
+                    event_conflicts.append(int(event["id"]))
+            if task_conflicts or event_conflicts:
+                connection.rollback()
+                raise ValueError(
+                    "Handoff conflicts must be reviewed; no data was changed. "
+                    f"Task IDs: {task_conflicts or 'none'}; "
+                    f"event IDs: {event_conflicts or 'none'}."
+                )
+        return {
+            "tasks_added": tasks_added,
+            "events_added": events_added,
+            "conflicts": 0,
+        }
+
     @staticmethod
     def validate_export(
         payload: object,

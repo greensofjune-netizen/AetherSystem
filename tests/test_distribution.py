@@ -48,6 +48,8 @@ def test_distribution_is_licensed_and_core_runs_without_extras(tmp_path: Path) -
         assert "food_matrix_streamer.py" in names
         assert "equilibrium_peer_review.py" in names
         assert "aether_engine/equilibrium_decision.py" in names
+        assert "aether_engine/botany_farming.py" in names
+        assert "aether_engine/farm_test_protocol.py" in names
         assert not any(
             ".sqlite" in name
             or name.endswith((".pkg", ".gguf", ".log", ".jsonl", ".pyc"))
@@ -66,6 +68,30 @@ def test_distribution_is_licensed_and_core_runs_without_extras(tmp_path: Path) -
             "aether-equilibrium-weights = "
             "equilibrium_peer_review:main"
         ) in entry_points
+        assert (
+            "aether-botany-farm = "
+            "aether_engine.botany_farming:main"
+        ) in entry_points
+        assert (
+            "aether-farm-record = "
+            "aether_engine.farm_test_protocol:main"
+        ) in entry_points
+        botany_data = next(
+            name
+            for name in names
+            if name.endswith("/share/aether-engine/botany_farming_toolset.json")
+        )
+        assert archive.read(botany_data) == (root / "botany_farming_toolset.json").read_bytes()
+        farm_protocol = next(
+            name
+            for name in names
+            if name.endswith(
+                "/share/aether-engine/farm/T-FARM-001-pilot-protocol.json"
+            )
+        )
+        assert archive.read(farm_protocol) == (
+            root / "robotics/farm/T-FARM-001-pilot-protocol.json"
+        ).read_bytes()
         for asset in ("index.html", "monitor_tasks.js", "aether_client.js"):
             asset_path = next(
                 name for name in names
@@ -174,6 +200,48 @@ def test_distribution_is_licensed_and_core_runs_without_extras(tmp_path: Path) -
     assert "Risk Input: 0.50" in result.stdout
     assert "Risk Input: 0.85" in result.stdout
     assert "does not prove physical wave-particle duality" in result.stdout
+
+    botany_cli = environment / (
+        "Scripts/aether-botany-farm.exe"
+        if os.name == "nt"
+        else "bin/aether-botany-farm"
+    )
+    result = subprocess.run(
+        [str(botany_cli), "validate"],
+        cwd=tmp_path,
+        env=process_env,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    botany_report = json.loads(result.stdout)
+    assert botany_report["status"] == "VALID"
+    assert botany_report["automatic_adjustment_allowed"] is False
+
+    farm_record_cli = environment / (
+        "Scripts/aether-farm-record.exe"
+        if os.name == "nt"
+        else "bin/aether-farm-record"
+    )
+    run_record = tmp_path / "farm-run.json"
+    result = subprocess.run(
+        [str(farm_record_cli), "init", "--output", str(run_record)],
+        cwd=tmp_path,
+        env=process_env,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["physical_testing_performed"] == "false"
+    result = subprocess.run(
+        [str(farm_record_cli), "review", str(run_record)],
+        cwd=tmp_path,
+        env=process_env,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["run_status"] == "NOT_STARTED"
 
     def cli(*arguments: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(

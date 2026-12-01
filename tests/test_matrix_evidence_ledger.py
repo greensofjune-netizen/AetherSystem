@@ -66,6 +66,56 @@ def test_ledger_rejects_symlinked_path(tmp_path):
     assert target.read_text(encoding="utf-8") == "untouched"
 
 
+def test_darma_action_evidence_requires_digest_for_completion(tmp_path):
+    ledger = MatrixEvidenceLedger(tmp_path / "ledger.json")
+
+    with pytest.raises(ValueError, match="Completed Darma actions"):
+        ledger.record_darma_action("handoff", "succeeded", None)
+
+    started = ledger.record_darma_action(
+        "handoff", "started", "a" * 64
+    )
+    cancelled = ledger.record_darma_action(
+        "handoff", "cancelled", "b" * 64
+    )
+    snapshot = ledger.accountability_snapshot()
+
+    assert started["claim_class"] == "OBSERVED"
+    assert cancelled["claim_class"] == "UNVERIFIED"
+    assert snapshot["darma_confirmation"] is None
+    assert snapshot["assurance_status"] == "DARMA_EVIDENCE_ASSURANCE_NOT_VERIFIED"
+    assert "cancelled" in snapshot["spoken_summary"]
+
+
+def test_darma_accountability_confirms_only_completed_verified_evidence(tmp_path):
+    ledger = MatrixEvidenceLedger(tmp_path / "ledger.json")
+    ledger.record_darma_task_summary(task_count=3, event_count=2)
+    ledger.record_darma_action("test", "started", "a" * 64)
+    ledger.record_darma_action("test", "succeeded", "b" * 64)
+    snapshot = ledger.accountability_snapshot()
+
+    assert snapshot["classification_counts"]["OBSERVED"] == 1
+    assert snapshot["classification_counts"]["COMPLETED"] == 1
+    assert snapshot["darma_confirmation"] == "spring water"
+    assert snapshot["assurance_status"] == "DARMA_EVIDENCE_ASSURANCE_VERIFIED"
+    assert "What" not in snapshot["spoken_summary"]
+    assert "I observed" in snapshot["spoken_summary"]
+    assert "I verified" in snapshot["spoken_summary"]
+    assert "Pending: none" in snapshot["spoken_summary"]
+
+
+def test_darma_failed_action_blocks_spring_water(tmp_path):
+    ledger = MatrixEvidenceLedger(tmp_path / "ledger.json")
+    ledger.record_darma_action("test", "succeeded", "a" * 64)
+    ledger.record_darma_action("handoff", "failed", "b" * 64)
+
+    snapshot = ledger.accountability_snapshot()
+
+    assert snapshot["darma_confirmation"] is None
+    assert snapshot["assurance_status"] == "DARMA_EVIDENCE_ASSURANCE_NOT_VERIFIED"
+    assert "failed" in snapshot["spoken_summary"]
+
+
 def test_macos_usb_probe_exposes_only_count_and_match(monkeypatch):
     def fake_run(command, **kwargs):
         assert command == ["ioreg", "-p", "IOUSB", "-w0"]

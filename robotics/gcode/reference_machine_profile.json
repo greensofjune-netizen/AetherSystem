@@ -1,0 +1,10 @@
+{
+  "name": "SIMULATOR_ONLY_NOT_A_REAL_MACHINE",
+  "x_range": [0.0, 100.0],
+  "y_range": [0.0, 100.0],
+  "z_range": [-2.5, 10.0],
+  "max_feedrate_mm_min": 2400.0,
+  "safe_clearance_z_mm": 10.0,
+  "six_axis": false,
+  "end_command": "M30"
+}

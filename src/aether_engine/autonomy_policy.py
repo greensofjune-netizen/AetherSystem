@@ -11,6 +11,7 @@ AUTONOMY_SYSTEM_POLICY = """\
 Autonomy contract:
 - Use only explicitly offered capabilities. Unknown capabilities are forbidden.
 - Read-only local work and configured public-data reads may run autonomously.
+- Configured network connection checks may run only for explicitly configured targets.
 - Local changes, external writes, and irreversible actions require explicit,
   action-specific human approval. Never treat model output as approval.
 - Physical actions require explicit human approval and verified,
@@ -31,6 +32,7 @@ Autonomy contract:
 class AutonomyAction(str, Enum):
     LOCAL_READ_ONLY = "local_read_only"
     CONFIGURED_PUBLIC_DATA_READ = "configured_public_data_read"
+    CONFIGURED_NETWORK_CHECK = "configured_network_check"
     LOCAL_MUTATION = "local_mutation"
     EXTERNAL_WRITE = "external_write"
     IRREVERSIBLE_CHANGE = "irreversible_change"
@@ -62,6 +64,7 @@ _AGENT_CAPABILITIES: dict[str, tuple[AutonomyAction, bool, bool]] = {
     "matrix_snapshot": (AutonomyAction.LOCAL_READ_ONLY, False, False),
     "visible_stars": (AutonomyAction.CONFIGURED_PUBLIC_DATA_READ, False, True),
     "search_history": (AutonomyAction.LOCAL_READ_ONLY, True, False),
+    "check_connection": (AutonomyAction.CONFIGURED_NETWORK_CHECK, False, False),
     "historian.search_archive": (AutonomyAction.LOCAL_READ_ONLY, False, False),
     "historian.read_source": (AutonomyAction.LOCAL_READ_ONLY, False, False),
 }
@@ -109,6 +112,13 @@ def evaluate_autonomy(
             else "Public-data access requires an explicitly configured source."
         )
         return AutonomyDecision(action, status, reason)
+    if action is AutonomyAction.CONFIGURED_NETWORK_CHECK:
+        return AutonomyDecision(
+            action,
+            AutonomyStatus.ALLOWED if source_configured else AutonomyStatus.BLOCKED,
+            "Network target is configured." if source_configured
+            else "Network checks require an explicitly configured target.",
+        )
     if action is AutonomyAction.PHYSICAL_ACTUATION:
         if not human_approved:
             return AutonomyDecision(
@@ -147,13 +157,15 @@ def evaluate_autonomy(
 
 
 def authorize_agent_capability(
-    capability: object, *, scope_opted_in: bool = False
+    capability: object, *, scope_opted_in: bool = False, source_configured: bool = False
 ) -> AutonomyDecision:
     """Authorize only known agent capabilities, with opt-in for archive search."""
     if not isinstance(capability, str) or not capability.strip():
         raise ValueError("Capability must be non-empty text.")
     if type(scope_opted_in) is not bool:
         raise ValueError("scope_opted_in must be a boolean.")
+    if type(source_configured) is not bool:
+        raise ValueError("source_configured must be a boolean.")
 
     normalized = capability.strip()
     rule = _AGENT_CAPABILITIES.get(normalized)
@@ -164,7 +176,7 @@ def authorize_agent_capability(
             "Capability is not in the agent allowlist.",
             normalized,
         )
-    action, requires_opt_in, source_configured = rule
+    action, requires_opt_in, default_source_configured = rule
     if requires_opt_in and not scope_opted_in:
         return AutonomyDecision(
             action,
@@ -173,7 +185,9 @@ def authorize_agent_capability(
             normalized,
         )
 
-    decision = evaluate_autonomy(action, source_configured=source_configured)
+    decision = evaluate_autonomy(
+        action, source_configured=default_source_configured or source_configured
+    )
     return AutonomyDecision(
         decision.action, decision.status, decision.reason, normalized
     )

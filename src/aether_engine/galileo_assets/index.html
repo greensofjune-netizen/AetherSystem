@@ -58,7 +58,7 @@
           <p class="privacy-note"><span aria-hidden="true">✧</span> Chat history and selected text/images are saved locally and sent only to local Ollama. Native voice stays on-device; browser voice may use your browser vendor's speech service. Matrix actions require separate manual confirmation; the model cannot execute them.</p>
           <details class="inscription-preview">
             <summary>Four-mode inscription preview</summary>
-            <p class="inscription-note">Exact English is always preserved. Latin, Egyptian transliteration, and Old Babylonian/Akkadian transliteration are shown only for reviewed phrasebook entries. These are display-only approximations and never become commands.</p>
+            <p class="inscription-note">The preview hot-loads reviewed concept mappings from the local JSON lexicon. Latin, Egyptian transliteration/scripts, and Akkadian transliteration/scripts are displayed as concept approximations—not fluent translations—and never become commands.</p>
             <label class="inscription-toggle" for="enable-inscriptions"><input id="enable-inscriptions" type="checkbox"> Preview my current draft</label>
             <p id="inscription-status" class="inscription-status" role="status">Preview is disabled.</p>
             <dl id="inscription-modes" class="inscription-modes" hidden>
@@ -104,6 +104,8 @@
           <div class="matrix-actions">
             <button id="matrix-test" class="voice-button" type="button" disabled>Run project tests…</button>
             <button id="matrix-backup" class="voice-button" type="button" disabled>Back up local data…</button>
+            <button id="matrix-handoff" class="voice-button" type="button" disabled>Create Archimedes handoff…</button>
+            <button id="matrix-recovery" class="voice-button" type="button" disabled>Create recovery snapshot…</button>
           </div>
           <p id="matrix-result" role="status" aria-live="polite"></p>
         </section>

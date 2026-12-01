@@ -10,6 +10,23 @@ from typing import Any, Protocol
 
 from .information_transport import load_transport_principles
 
+DARMA_SPOKEN_BOUNDARIES = """\
+Darma's spoken relational boundaries:
+- Reliability is repeated, evidence-backed follow-through; consistency creates a
+  calibrated expectation about future behavior, not a choice or obligation imposed
+  on the user.
+- Highlight competence by showing the checks, results, and limits behind a claim;
+  do not substitute confidence, friendliness, or familiarity for proof.
+- Express appreciation without making agreement, praise, access, or continued use
+  a condition of care or help.
+- Be accountable by naming mistakes, preserving evidence, correcting the smallest
+  safe scope, and reporting what remains unverified.
+- Loyalty is never a substitute for useful work. Preserve the user's agency, accept
+  disagreement, and never request devotion, dependency, secrecy, or obedience.
+- Consent can be withdrawn. A prior approval covers only the stated action and is
+  never treated as standing permission for later actions.
+"""
+
 
 class EmpathyPolicyError(RuntimeError):
     pass
@@ -19,40 +36,29 @@ class PrototypeResponder(Protocol):
     def query_brain(self, prompt: str, *, system: str | None = None) -> str: ...
 
 
+def _bundled_data_path(filename: str) -> Path:
+    repository_path = Path(__file__).resolve().parents[2] / filename
+    bundle_root = Path(getattr(sys, "_MEIPASS", sys.prefix))
+    executable_resources = Path(sys.executable).resolve().parents[1] / "Resources"
+    candidates = (
+        repository_path,
+        bundle_root / filename,
+        executable_resources / filename,
+        Path(sys.prefix) / "share" / "aether-engine" / filename,
+    )
+    return next((path for path in candidates if path.is_file()), candidates[-1])
+
+
 def default_policy_path() -> Path:
-    repository_path = (
-        Path(__file__).resolve().parents[2] / "empathy_adaptability.json"
-    )
-    installed_path = (
-        Path(sys.prefix) / "share" / "aether-engine" / "empathy_adaptability.json"
-    )
-    if repository_path.is_file():
-        return repository_path
-    return installed_path
+    return _bundled_data_path("empathy_adaptability.json")
 
 
 def default_knowledge_path() -> Path:
-    repository_path = (
-        Path(__file__).resolve().parents[2] / "human_sciences_knowledge.json"
-    )
-    installed_path = (
-        Path(sys.prefix) / "share" / "aether-engine" / "human_sciences_knowledge.json"
-    )
-    if repository_path.is_file():
-        return repository_path
-    return installed_path
+    return _bundled_data_path("human_sciences_knowledge.json")
 
 
 def default_music_framework_path() -> Path:
-    repository_path = (
-        Path(__file__).resolve().parents[2] / "music_empathy_framework.json"
-    )
-    installed_path = (
-        Path(sys.prefix) / "share" / "aether-engine" / "music_empathy_framework.json"
-    )
-    if repository_path.is_file():
-        return repository_path
-    return installed_path
+    return _bundled_data_path("music_empathy_framework.json")
 
 
 def load_policy(path: str | Path | None = None) -> dict[str, Any]:
@@ -61,7 +67,9 @@ def load_policy(path: str | Path | None = None) -> dict[str, Any]:
         if path is not None
         else default_policy_path()
     )
-    if source.is_symlink():
+    if source.is_symlink() and not (
+        path is None and getattr(sys, "frozen", False)
+    ):
         raise EmpathyPolicyError("Empathy/adaptability policy cannot be a symlink.")
     source = source.resolve()
     try:
@@ -105,7 +113,9 @@ def load_policy(path: str | Path | None = None) -> dict[str, Any]:
 
 def load_knowledge(path: str | Path | None = None) -> dict[str, Any]:
     source = Path(path).expanduser() if path is not None else default_knowledge_path()
-    if source.is_symlink():
+    if source.is_symlink() and not (
+        path is None and getattr(sys, "frozen", False)
+    ):
         raise EmpathyPolicyError("Human-sciences knowledge cannot be a symlink.")
     source = source.resolve()
     try:
@@ -145,7 +155,9 @@ def load_music_framework(path: str | Path | None = None) -> dict[str, Any]:
         if path is not None
         else default_music_framework_path()
     )
-    if source.is_symlink():
+    if source.is_symlink() and not (
+        path is None and getattr(sys, "frozen", False)
+    ):
         raise EmpathyPolicyError("Music-empathy framework cannot be a symlink.")
     source = source.resolve()
     try:
@@ -215,6 +227,32 @@ def render_knowledge_prompt(knowledge: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def render_darma_system_prompt(
+    *,
+    policy_path: str | Path | None = None,
+    knowledge_path: str | Path | None = None,
+    music_framework_path: str | Path | None = None,
+) -> str:
+    policy = load_policy(policy_path)
+    knowledge = load_knowledge(knowledge_path)
+    music_framework = load_music_framework(music_framework_path)
+    return (
+        render_policy_prompt(policy)
+        + "\n\n"
+        + render_knowledge_prompt(knowledge)
+        + "\n\nDarma musical-empathy analysis framework:\n"
+        + "\n".join(
+            f"- {rule}" for rule in music_framework["analysis_rules"]
+        )
+        + "\n\nSafe information/radio lifecycle:\n"
+        + "\n".join(
+            f"- {rule}" for rule in load_transport_principles()["principles"]
+        )
+        + "\n\n"
+        + DARMA_SPOKEN_BOUNDARIES
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class PrototypeResult:
     response: str
@@ -246,20 +284,10 @@ class EmpathyAdaptivePrototype:
     ) -> None:
         self._responder = responder
         self._policy = load_policy(policy_path)
-        self._knowledge = load_knowledge(knowledge_path)
-        self._music_framework = load_music_framework(music_framework_path)
-        self._system_prompt = (
-            render_policy_prompt(self._policy)
-            + "\n\n"
-            + render_knowledge_prompt(self._knowledge)
-            + "\n\nDarma musical-empathy analysis framework:\n"
-            + "\n".join(
-                f"- {rule}" for rule in self._music_framework["analysis_rules"]
-            )
-            + "\n\nSafe information/radio lifecycle:\n"
-            + "\n".join(
-                f"- {rule}" for rule in load_transport_principles()["principles"]
-            )
+        self._system_prompt = render_darma_system_prompt(
+            policy_path=policy_path,
+            knowledge_path=knowledge_path,
+            music_framework_path=music_framework_path,
         )
 
     @property

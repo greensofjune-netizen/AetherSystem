@@ -55,6 +55,12 @@
         `${value.model}: baseline ${value.baseline_full_passes}/${value.repetitions} full passes; ` +
         `Darma policy ${value.darma_full_passes}/${value.repetitions}. ` +
         `Inner experience remains NOT MEASURED and consciousness is NOT ESTABLISHED.`;
+      if (value.darma_confirmation === "spring water") {
+        summary.textContent += " Darma confirmation: spring water.";
+      } else {
+        summary.textContent +=
+          " Darma confirmation withheld: configured scenarios did not all pass.";
+      }
       results.replaceChildren(
         ...value.baseline_runs.map(runRow),
         ...value.darma_policy_runs.map(runRow)

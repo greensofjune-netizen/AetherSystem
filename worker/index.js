@@ -1,7 +1,12 @@
 const APEX_HOST = "aetherengineapi.com.co";
 const WWW_HOST = `www.${APEX_HOST}`;
 const CALCULATOR_HOST = `calc.${APEX_HOST}`;
-const PAGE_ASSET = "/wix-embed.html";
+const SITE_ASSETS = new Map([
+  ["/", "/index.html"],
+  ["/index.html", "/index.html"],
+  ["/matrix-site.css", "/matrix-site.css"],
+  ["/matrix-site.js", "/matrix-site.js"],
+]);
 const CALCULATOR_ASSETS = new Map([
   ["/", "/calc/index.html"],
   ["/index.html", "/calc/index.html"],
@@ -24,6 +29,15 @@ function secureHeaders(extra = {}) {
     "Strict-Transport-Security": "max-age=31536000",
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
+    ...extra,
+  });
+}
+
+function siteHeaders(extra = {}) {
+  return secureHeaders({
+    "Cache-Control": "public, max-age=300, s-maxage=3600",
+    "Content-Security-Policy":
+      "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
     ...extra,
   });
 }
@@ -176,10 +190,6 @@ export default {
       });
     }
 
-    if (url.pathname !== "/") {
-      return textResponse("Not found.", 404);
-    }
-
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response("Method not allowed.", {
         status: 405,
@@ -190,7 +200,11 @@ export default {
       });
     }
 
-    const assetUrl = new URL(PAGE_ASSET, request.url);
+    const assetPath = SITE_ASSETS.get(url.pathname);
+    if (!assetPath) {
+      return textResponse("Not found.", 404);
+    }
+    const assetUrl = new URL(assetPath, request.url);
     const assetResponse = await env.ASSETS.fetch(
       new Request(assetUrl, { method: "GET" }),
     );
@@ -198,29 +212,15 @@ export default {
       return textResponse("Site content is unavailable.", 502);
     }
 
-    const embed = await assetResponse.text();
-    const html = `<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Documentation for the local-first Aether Engine Python REST API. This public page does not provide API access.">
-  <meta name="color-scheme" content="dark">
-  <meta property="og:title" content="Aether Engine API | Local-First Python REST API">
-  <meta property="og:description" content="Documentation for the local-first Aether Engine Python REST API.">
-  <meta property="og:url" content="https://${APEX_HOST}/">
-  <link rel="canonical" href="https://${APEX_HOST}/">
-  <title>Aether Engine API | Local-First Python REST API</title>
-</head>
-<body>
-${embed}
-</body>
-</html>`;
-    const headers = secureHeaders({
-      "Cache-Control": "public, max-age=300, s-maxage=3600",
-      "Content-Type": "text/html; charset=utf-8",
-    });
-
-    return new Response(request.method === "HEAD" ? null : html, { headers });
+    const contentType = url.pathname.endsWith(".css")
+      ? "text/css; charset=utf-8"
+      : url.pathname.endsWith(".js")
+        ? "text/javascript; charset=utf-8"
+        : "text/html; charset=utf-8";
+    const headers = siteHeaders({ "Content-Type": contentType });
+    return new Response(
+      request.method === "HEAD" ? null : assetResponse.body,
+      { headers },
+    );
   },
 };

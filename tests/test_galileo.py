@@ -273,6 +273,24 @@ def test_galileo_chat_attachments_history_and_reopen(tmp_path, monkeypatch):
             assert unsupported.status_code == 200
             assert unsupported.json()["status"].startswith("UNAVAILABLE_")
             assert unsupported.json()["modes"]["latin"] is None
+            quad = await client.post(
+                "/api/quad-language/translate",
+                json={"text": "life equilibrium water sky"},
+            )
+            assert quad.status_code == 200
+            assert quad.json()["la"] == "vita veritas aqua caelum"
+            assert quad.json()["egy_script"] == "𓋹 𓆄 𓈗 𓇯"
+            assert quad.json()["akk_script"] == "𒋾 𒆤𒌅 𒀀 𒀭"
+            assert quad.json()["command_safe"] is False
+            assert quad.json()["scope"] == (
+                "REVIEWED_CONCEPT_FANOUT_NOT_FLUENT_TRANSLATION"
+            )
+            quad_config = await client.get("/api/quad-language/config")
+            assert quad_config.status_code == 200
+            assert quad_config.json()["config"]["debounce_ms"] == 150
+            assert quad_config.json()["config"]["active_languages"] == [
+                "en", "la", "egy", "akk"
+            ]
             assert (
                 await client.post(
                     "/api/inscriptions/render", json={"text": "x" * 241}
@@ -804,6 +822,18 @@ def test_aristotle_window_fits_compact_mac_display():
     assert webview.create_window.call_args.kwargs["width"] == 1080
     assert webview.create_window.call_args.kwargs["height"] == 680
     assert webview.create_window.call_args.kwargs["min_size"] == (760, 520)
+    server.stop.assert_called_once()
+
+
+def test_darma_window_uses_darma_desktop_name():
+    server = Mock()
+    server.aristotle = True
+    server.darma = True
+    webview = Mock()
+
+    run_desktop(server, webview)
+
+    assert webview.create_window.call_args.args[0] == "Darma"
     server.stop.assert_called_once()
 
 

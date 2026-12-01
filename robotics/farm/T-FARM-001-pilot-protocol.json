@@ -1,0 +1,209 @@
+{
+  "protocol_version": 1,
+  "project_id": "T-FARM-001",
+  "test_id": "T-FARM-001-PILOT-001",
+  "protocol_status": "READY_FOR_HUMAN_REVIEW_NOT_RUN",
+  "evidence_class": "PROTOCOL_ONLY_NO_PHYSICAL_EVIDENCE",
+  "purpose": "Collect traceable prototype, staged static-load, deformation, and watering-exposure observations without claiming certification or field safety.",
+  "scope_limits": {
+    "maximum_static_load_kg": 4.0,
+    "impact_or_side_load_tested": false,
+    "uv_or_long_term_weather_tested": false,
+    "root_safety_tested": false,
+    "field_use_authorized": false,
+    "printer_gcode_authorized": false,
+    "automatic_physical_actions": false
+  },
+  "safety_gates": [
+    "Do not start until a competent person has reviewed the test fixture and confirmed it is stable for the intended low-height static test.",
+    "If a stable fixture and secondary catch cannot be verified, leave every physical-test stage NOT_RUN.",
+    "Keep the specimen and any applied mass close to the floor or a stable work surface; never suspend the load above a person.",
+    "Keep hands and body out from under or in the fall path of the specimen and applied mass.",
+    "Apply only static load in the listed increments; do not jerk, drop, lean on, or add side loads.",
+    "Stop immediately for cracking, visible damage, slipping, fixture movement, or sudden/increasing deflection; do not continue to a higher load.",
+    "Do not exceed 4.0 kg. This is the draft test target, not a proven safe working load.",
+    "Keep water contained and away from electrical equipment. Do not perform watering exposure if a safe dry/wet setup is unavailable."
+  ],
+  "stages": [
+    {
+      "stage_id": "prototype_baseline",
+      "suggestion": "Record the prototype material, dimensions, print settings, and starting condition.",
+      "status": "NOT_RUN",
+      "record_fields": [
+        "specimen_id",
+        "printed_at",
+        "printer_model",
+        "firmware",
+        "nozzle_diameter_mm",
+        "material_product_and_lot",
+        "material_datasheet_reference",
+        "slicer_and_profile",
+        "layer_height_mm",
+        "print_orientation",
+        "bed_temperature_c",
+        "nozzle_temperature_c",
+        "cooling_setting",
+        "measured_height_mm",
+        "measured_base_width_mm",
+        "measured_base_depth_mm",
+        "starting_condition",
+        "measurement_tool_and_resolution",
+        "evidence_references"
+      ],
+      "record": {
+        "specimen_id": null,
+        "printed_at": null,
+        "printer_model": null,
+        "firmware": null,
+        "nozzle_diameter_mm": null,
+        "material_product_and_lot": null,
+        "material_datasheet_reference": null,
+        "slicer_and_profile": null,
+        "layer_height_mm": null,
+        "print_orientation": null,
+        "bed_temperature_c": null,
+        "nozzle_temperature_c": null,
+        "cooling_setting": null,
+        "measured_height_mm": null,
+        "measured_base_width_mm": null,
+        "measured_base_depth_mm": null,
+        "starting_condition": null,
+        "measurement_tool_and_resolution": null,
+        "evidence_references": []
+      }
+    },
+    {
+      "stage_id": "staged_static_load",
+      "suggestion": "Increase static load in measured stages toward, but never beyond, the draft 4 kg target.",
+      "status": "NOT_RUN",
+      "planned_load_steps_kg": [0.5, 1.0, 2.0, 3.0, 4.0],
+      "record_fields": [
+        "load_step_kg",
+        "measured_load_kg",
+        "load_measurement_tool",
+        "dwell_seconds",
+        "fixture_description_and_review",
+        "secondary_catch_description",
+        "observed_damage_or_movement",
+        "stage_outcome",
+        "evidence_references"
+      ],
+      "record": {
+        "fixture_description_and_review": null,
+        "secondary_catch_description": null,
+        "steps": [
+          {
+            "load_step_kg": 0.5,
+            "measured_load_kg": null,
+            "load_measurement_tool": null,
+            "dwell_seconds": null,
+            "observed_damage_or_movement": null,
+            "stage_outcome": "NOT_RUN",
+            "evidence_references": []
+          },
+          {
+            "load_step_kg": 1.0,
+            "measured_load_kg": null,
+            "load_measurement_tool": null,
+            "dwell_seconds": null,
+            "observed_damage_or_movement": null,
+            "stage_outcome": "NOT_RUN",
+            "evidence_references": []
+          },
+          {
+            "load_step_kg": 2.0,
+            "measured_load_kg": null,
+            "load_measurement_tool": null,
+            "dwell_seconds": null,
+            "observed_damage_or_movement": null,
+            "stage_outcome": "NOT_RUN",
+            "evidence_references": []
+          },
+          {
+            "load_step_kg": 3.0,
+            "measured_load_kg": null,
+            "load_measurement_tool": null,
+            "dwell_seconds": null,
+            "observed_damage_or_movement": null,
+            "stage_outcome": "NOT_RUN",
+            "evidence_references": []
+          },
+          {
+            "load_step_kg": 4.0,
+            "measured_load_kg": null,
+            "load_measurement_tool": null,
+            "dwell_seconds": null,
+            "observed_damage_or_movement": null,
+            "stage_outcome": "NOT_RUN",
+            "evidence_references": []
+          }
+        ]
+      }
+    },
+    {
+      "stage_id": "deflection_and_residual_deformation",
+      "suggestion": "Measure sag while loaded and any residual deformation after unloading.",
+      "status": "NOT_RUN",
+      "record_fields": [
+        "measurement_reference_points",
+        "measurement_tool_and_resolution",
+        "unloaded_baseline_mm",
+        "loaded_deflection_by_load_step_mm",
+        "unload_observation_delay_seconds",
+        "residual_deformation_mm",
+        "measurement_uncertainty_mm",
+        "evidence_references"
+      ],
+      "record": {
+        "measurement_reference_points": null,
+        "measurement_tool_and_resolution": null,
+        "unloaded_baseline_mm": null,
+        "loaded_deflection_by_load_step_mm": [],
+        "unload_observation_delay_seconds": null,
+        "residual_deformation_mm": null,
+        "measurement_uncertainty_mm": null,
+        "evidence_references": []
+      }
+    },
+    {
+      "stage_id": "watering_exposure",
+      "suggestion": "Record one controlled watering exposure and inspect for observable changes.",
+      "status": "NOT_RUN",
+      "interpretation_limit": "A single documented exposure is an observation only; it does not establish durability, UV resistance, root safety, or field suitability. If performed after load testing on the same specimen, effects cannot be attributed to water alone.",
+      "record_fields": [
+        "specimen_id",
+        "exposure_sequence",
+        "water_volume_ml",
+        "application_duration_seconds",
+        "water_temperature_c",
+        "drainage_or_pooling_observation",
+        "drying_interval_hours",
+        "post_exposure_condition",
+        "repeat_measurements_mm",
+        "evidence_references"
+      ],
+      "record": {
+        "specimen_id": null,
+        "exposure_sequence": null,
+        "water_volume_ml": null,
+        "application_duration_seconds": null,
+        "water_temperature_c": null,
+        "drainage_or_pooling_observation": null,
+        "drying_interval_hours": null,
+        "post_exposure_condition": null,
+        "repeat_measurements_mm": {},
+        "evidence_references": []
+      }
+    }
+  ],
+  "overall_result": {
+    "status": "NOT_RUN",
+    "human_reviewed": false,
+    "supports_2_to_4_kg_claim_allowed": false,
+    "uv_resistance_claim_allowed": false,
+    "root_safety_claim_allowed": false,
+    "field_safety_claim_allowed": false,
+    "certification_claim_allowed": false,
+    "notes": null
+  }
+}

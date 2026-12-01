@@ -31,6 +31,14 @@
     timer: null,
     controller: null
   };
+  api('/api/quad-language/config').then((result) => {
+    const value = Number(result.config?.debounce_ms);
+    if (Number.isFinite(value) && value >= 0 && value <= 5000) {
+      inscription.debounceMs = value;
+    }
+  }).catch(() => {
+    inscription.debounceMs = 150;
+  });
   if ($('include-weather')) {
     $('weather-frame').addEventListener('load', () => {
       weatherContext = null;
@@ -152,6 +160,11 @@
     inscription.meaning.textContent = result.meaning
       ? `Meaning check: ${result.meaning}. ${result.notice}`
       : result.notice;
+    if (result.scripts) {
+      inscription.meaning.textContent +=
+        ` Egyptian script: ${result.scripts.egyptian}; ` +
+        `Akkadian script: ${result.scripts.akkadian}.`;
+    }
     inscription.status.textContent = result.status;
   }
 
@@ -188,7 +201,7 @@
         inscription.modes.hidden = true;
         inscription.meaning.textContent = '';
       }
-    }, 250);
+    }, inscription.debounceMs || 150);
   }
 
   inscription.enabled?.addEventListener('change', scheduleInscriptionPreview);
@@ -577,24 +590,35 @@
       $('matrix-status').textContent = result.available ? `MATRIX / Automator linked to ${result.project}` : `Linked project unavailable: ${result.project}`;
       $('matrix-test').disabled = !result.available;
       $('matrix-backup').disabled = !result.available;
+      $('matrix-handoff').disabled = !result.available;
+      $('matrix-recovery').disabled = !result.available;
     } catch (error) {
       $('matrix-status').textContent = `Could not connect desktop actions: ${error.message}`;
     }
   });
-  for (const action of ['test', 'backup']) {
+  for (const action of ['test', 'backup', 'handoff', 'recovery']) {
     $(`matrix-${action}`).addEventListener('click', async () => {
       $('matrix-test').disabled = true;
       $('matrix-backup').disabled = true;
+      $('matrix-handoff').disabled = true;
+      $('matrix-recovery').disabled = true;
       $('matrix-result').textContent = 'Waiting for macOS confirmation and the action result…';
       try {
         const result = await window.pywebview.api.run_matrix_action(action);
         if (!result.ok) throw new Error(result.error);
-        $('matrix-result').textContent = `${action === 'test' ? 'Project tests' : 'Local backup'} completed; outcome recorded in Matrix.`;
+        const label = action === 'test'
+          ? 'Project tests'
+          : action === 'backup' ? 'Local backup'
+            : action === 'handoff' ? 'Encrypted Archimedes handoff'
+              : 'Versioned recovery snapshot';
+        $('matrix-result').textContent = `${label} completed; outcome recorded in Matrix.`;
       } catch (error) {
         $('matrix-result').textContent = `Action did not complete: ${error.message}`;
       } finally {
         $('matrix-test').disabled = false;
         $('matrix-backup').disabled = false;
+        $('matrix-handoff').disabled = false;
+        $('matrix-recovery').disabled = false;
       }
     });
   }

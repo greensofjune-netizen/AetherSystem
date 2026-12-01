@@ -32,11 +32,158 @@
     try {
       const data = await get('/api/aristotle/matrix');
       const latest = data.latest_simulation;
+      const workflow = data.task_events;
       $('matrix-overview').textContent = latest
         ? `Latest simulated state: ${latest.system_status || 'unknown'} · epoch ${latest.epoch ?? 'unknown'}.`
         : 'No simulated telemetry recorded.';
+      const summary = $('darma-workflow-summary');
+      const tasks = $('darma-recent-tasks');
+      const events = $('darma-recent-events');
+      tasks.replaceChildren();
+      events.replaceChildren();
+      if (!workflow.available) {
+        summary.textContent = 'No local task/event database is available. Darma is read-only until a Matrix database is linked.';
+        return;
+      }
+      summary.textContent =
+        `${workflow.pending_count} pending · ${workflow.done_count} done · ` +
+        `${workflow.recent_events.length} recent events. Read-only context; chat cannot mutate these records.`;
+      for (const task of workflow.recent_tasks) {
+        const item = document.createElement('li');
+        item.textContent = `#${task.id} · ${task.title} · ${task.status} · ${task.priority}`;
+        tasks.append(item);
+      }
+      for (const event of workflow.recent_events) {
+        const item = document.createElement('li');
+        item.textContent = `${event.topic} · ${event.message}`;
+        events.append(item);
+      }
+      await refreshDarmaAccountability();
     } catch (error) {
       $('matrix-overview').textContent = `Matrix overview unavailable: ${error.message}`;
+      $('darma-workflow-summary').textContent =
+        'Task/event evidence could not be verified; no successful summary is shown.';
+      $('darma-recent-tasks').replaceChildren();
+      $('darma-recent-events').replaceChildren();
+    }
+  }
+  async function refreshDarmaAccountability() {
+    try {
+      const evidence = await get('/api/aristotle/darma/accountability');
+      $('darma-spoken-summary').textContent = evidence.spoken_summary;
+      $('darma-accountability-report').textContent = JSON.stringify(evidence, null, 2);
+    } catch (error) {
+      $('darma-spoken-summary').textContent =
+        `Darma accountability is unverified: ${error.message}`;
+      $('darma-accountability-report').textContent = '';
+    }
+  }
+  $('darma-capture-evidence').addEventListener('click', async () => {
+    const button = $('darma-capture-evidence');
+    button.disabled = true;
+    $('darma-spoken-summary').textContent = 'Capturing bounded local task evidence…';
+    try {
+      const response = await fetch('/api/aristotle/darma/evidence/observe', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: '{}',
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(typeof data.detail === 'string' ? data.detail : 'Evidence capture failed.');
+      }
+      $('darma-spoken-summary').textContent = data.spoken_summary;
+      $('darma-accountability-report').textContent = JSON.stringify(data, null, 2);
+    } catch (error) {
+      $('darma-spoken-summary').textContent =
+        `Darma accountability capture failed: ${error.message}`;
+    } finally {
+      button.disabled = false;
+    }
+  });
+  async function refreshFieldLab() {
+    try {
+      const data = await get('/api/aristotle/field-lab/entries');
+      $('field-lab-brief').textContent = data.daily_brief.spoken_brief;
+      $('field-lab-questions').replaceChildren();
+      for (const question of data.questions) {
+        const item = document.createElement('li');
+        item.textContent =
+          `${question.project_id} · ${question.stage}: ${question.question}`;
+        $('field-lab-questions').append(item);
+      }
+    } catch (error) {
+      $('field-lab-brief').textContent = `Field Lab unavailable: ${error.message}`;
+      $('field-lab-questions').replaceChildren();
+    }
+  }
+  $('field-lab-refresh').addEventListener('click', refreshFieldLab);
+  $('field-lab-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    $('field-lab-entry-status').textContent = 'Saving bounded Field Lab entry…';
+    try {
+      const response = await fetch('/api/aristotle/field-lab/entries', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          project_id: $('field-lab-project').value,
+          stage: $('field-lab-stage').value,
+          title: $('field-lab-title').value,
+          body: $('field-lab-body').value,
+          next_question: $('field-lab-question').value,
+          poetry: $('field-lab-poetry').value,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(
+          typeof data.detail === 'string' ? data.detail : 'Save failed.'
+        );
+      }
+      $('field-lab-entry-report').textContent = JSON.stringify(data, null, 2);
+      $('field-lab-entry-status').textContent =
+        `Saved ${data.stage} entry as ${data.evidence_class}; no action executed.`;
+      $('field-lab-title').value = '';
+      $('field-lab-body').value = '';
+      $('field-lab-question').value = '';
+      $('field-lab-poetry').value = '';
+      await refreshFieldLab();
+    } catch (error) {
+      $('field-lab-entry-status').textContent = `Field Lab save failed: ${error.message}`;
+    }
+  });
+  $('archimedes-health-refresh').addEventListener('click', async () => {
+    const report = $('archimedes-health-report');
+    report.textContent = 'Reading bounded local node health…';
+    try {
+      const health = await get('/api/aristotle/archimedes/health');
+      report.textContent = JSON.stringify(health, null, 2);
+    } catch (error) {
+      report.textContent = `Archimedes health unavailable: ${error.message}`;
+    }
+  });
+  for (const [button, path, output] of [
+    ['farm-design-refresh', '/api/aristotle/farm/status', 'farm-design-status'],
+    ['darma-vault-refresh', '/api/aristotle/vault/status', 'darma-vault-status']
+  ]) {
+    $(button).addEventListener('click', async () => {
+      $(output).textContent = 'Reading bounded local status…';
+      try {
+        $(output).textContent = JSON.stringify(await get(path), null, 2);
+      } catch (error) {
+        $(output).textContent = `Status unavailable: ${error.message}`;
+      }
+    });
+  }
+  async function refreshCyborgStatus() {
+    try {
+      const status = await get('/api/aristotle/cyborg/status');
+      $('cyborg-matrix-status').textContent = JSON.stringify(status, null, 2);
+    } catch (error) {
+      $('cyborg-matrix-status').textContent =
+        `Cyborg status unavailable: ${error.message}`;
     }
   }
   $('run-academic-benchmark').addEventListener('click', async () => {
@@ -74,6 +221,7 @@
   document.querySelector('[data-tab="matrix"]').addEventListener('click', () => {
     void refreshMatrix();
     void refreshEquilibrium();
+    void refreshCyborgStatus();
   });
   $('matrix-open-quantum-circuit').addEventListener('click', () => {
     document.querySelector('.tab[data-tab="formula"]').click();

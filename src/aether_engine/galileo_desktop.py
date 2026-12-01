@@ -51,12 +51,12 @@ class DesktopActions:
         return {
             "available": (self.project_directory / "pyproject.toml").is_file(),
             "project": str(self.project_directory),
-            "actions": ["test", "backup"],
+            "actions": ["test", "backup", "handoff", "recovery"],
             "node": "MATRIX",
         }
 
     def run_matrix_action(self, action: str) -> dict[str, Any]:
-        if action not in {"test", "backup"}:
+        if action not in {"test", "backup", "handoff", "recovery"}:
             return {"ok": False, "error": "This desktop action is not allowed."}
         if not self.matrix_status()["available"]:
             return {"ok": False, "error": "The linked project is unavailable."}
@@ -89,9 +89,11 @@ class DesktopServer:
     def __init__(
         self, data_directory: Path, model: str = DEFAULT_MODEL, *,
         aristotle_project: Path | None = None,
+        darma: bool = False,
     ):
         self.data_directory = data_directory
         self.aristotle = aristotle_project is not None
+        self.darma = darma
         self.app = create_app(
             data_directory, default_model=model, aristotle_project=aristotle_project
         )
@@ -154,7 +156,9 @@ def run_desktop(
     try:
         server.start()
         webview.create_window(
-            "Matrix Aristotle" if server.aristotle else "Galileo",
+            "Darma" if getattr(server, "darma", False) is True else (
+                "Matrix Aristotle" if server.aristotle else "Galileo"
+            ),
             server.url,
             width=1080,
             height=680,
@@ -170,8 +174,15 @@ def run_desktop(
             server.stop()
 
 
-def main(*, project_directory: Path | None = None, aristotle: bool = False) -> int:
-    app_name = "Matrix Aristotle" if aristotle else "Galileo"
+def main(
+    *,
+    project_directory: Path | None = None,
+    aristotle: bool = False,
+    darma: bool = False,
+) -> int:
+    if aristotle and darma:
+        raise ValueError("Choose either the Aristotle or Darma desktop profile.")
+    app_name = "Darma" if darma else ("Matrix Aristotle" if aristotle else "Galileo")
     parser = argparse.ArgumentParser(description=f"{app_name} local desktop companion.")
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument(
@@ -191,9 +202,15 @@ def main(*, project_directory: Path | None = None, aristotle: bool = False) -> i
         help="Run a development browser preview instead of the native window.",
     )
     args = parser.parse_args()
+    desktop_options: dict[str, Any] = {
+        "aristotle_project": (
+            args.project_directory if aristotle or darma else None
+        ),
+    }
+    if darma:
+        desktop_options["darma"] = True
     server = DesktopServer(
-        args.data_directory, args.model,
-        aristotle_project=args.project_directory if aristotle else None,
+        args.data_directory, args.model, **desktop_options
     )
     log_path = args.data_directory / "galileo.log"
     if log_path.is_symlink():
@@ -215,9 +232,7 @@ def main(*, project_directory: Path | None = None, aristotle: bool = False) -> i
             finally:
                 server.stop()
         else:
-            run_desktop(
-                server, importlib.import_module("webview"), args.project_directory
-            )
+            run_desktop(server, importlib.import_module("webview"), args.project_directory)
     except KeyboardInterrupt:
         return 0
     except (ImportError, OSError, RuntimeError, ValueError):

@@ -1,0 +1,33 @@
+PROGRAM ENGINE_SOCK
+
+%NOLOCKGROUP
+%NOPAUSE=ERROR+COMMAND+TPENABLE
+%COMMENT = 'Engine frame reference only'
+
+VAR
+    x_val, y_val, z_val, w_val, p_val, r_val : REAL
+    validation_status                       : INTEGER
+
+ROUTINE validate_reference_frame FROM ENGINE_SOCK
+
+BEGIN
+    ! REFERENCE ONLY: no S3 socket, MSG_CONNECT, file I/O, position-register
+    ! update, integer-register handshake, or motion command is present.
+    !
+    ! An approved controller adapter requires the exact FANUC model, software
+    ! options, KAREL API compatibility, frame/configuration semantics, tooling,
+    ! payload, workspace, speed/zone limits, safety PLC, emergency stop, and
+    ! guarded simulator validation before any physical use.
+
+    x_val = 450.0
+    y_val = -120.5
+    z_val = 300.0
+    w_val = 180.0
+    p_val = 0.0
+    r_val = 90.0
+    validation_status = 0
+
+    WRITE TPERROR (
+        'Engine FANUC reference loaded; physical/network actuation is disabled.', CR
+    )
+END ENGINE_SOCK

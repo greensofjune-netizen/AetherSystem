@@ -1,0 +1,14 @@
+&ACCESS RVP
+&REL 1
+DEF engine_bridge()
+    DECL BOOL reference_only
+
+    ; REFERENCE ONLY. No EKI channel is opened and no LIN, PTP, SPTP, or other
+    ; motion command is present. Validate any future adapter with the exact
+    ; KUKA controller, RSI/EKI option set, tool/base data, payload, work envelope,
+    ; speed limits, safety PLC, and guarded offline simulation first.
+
+    BAS(#INITMOV, 0)
+    reference_only = TRUE
+    MSG_NOTIFY("EngineBridge reference loaded; physical actuation is disabled.")
+END

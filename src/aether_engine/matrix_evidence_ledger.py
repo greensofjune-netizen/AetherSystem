@@ -28,7 +28,14 @@ _CHECK_IDS = {
     "matrix-policy-benchmark",
     "recovery-readiness-snapshot",
     "host-usb-enumeration",
+    "darma-task-summary",
+    "darma-test-action",
+    "darma-backup-action",
+    "darma-handoff-action",
+    "darma-recovery-action",
+    "darma-correction",
 }
+_CLAIM_CLASSES = {"OBSERVED", "INFERRED", "UNVERIFIED", "COMPLETED"}
 _USB_NODE_PATTERN = re.compile(
     r"^\s*\+-o\s+(.+?)\s+<class IOUSBHostDevice,[^\n]*",
     re.MULTILINE,
@@ -198,6 +205,199 @@ class MatrixEvidenceLedger:
             evidence_sha256=None,
         )
 
+    def record_darma_action(
+        self,
+        action: str,
+        outcome: str,
+        evidence_sha256: str | None,
+    ) -> dict[str, object]:
+        check_ids = {
+            "test": "darma-test-action",
+            "backup": "darma-backup-action",
+            "handoff": "darma-handoff-action",
+            "recovery": "darma-recovery-action",
+        }
+        if action not in check_ids:
+            raise ValueError("Darma action is not recognized.")
+        if outcome not in {"started", "succeeded", "failed", "cancelled"}:
+            raise ValueError("Darma action outcome is not recognized.")
+        if outcome == "started":
+            status = "PREPARATION_ONLY"
+            claim_class = "OBSERVED"
+            summary = f"Darma {action} action was requested; completion is pending."
+            limitation = "A started record is not evidence that the action completed."
+        elif outcome == "succeeded":
+            status = "VERIFIED"
+            claim_class = "COMPLETED"
+            summary = f"Darma {action} action completed and reported success."
+            limitation = "Success is bounded to the configured local action and its checks."
+        elif outcome == "cancelled":
+            status = "NOT_VERIFIED"
+            claim_class = "UNVERIFIED"
+            summary = f"Darma {action} action was cancelled; no success is claimed."
+            limitation = "Cancellation does not prove any requested work completed."
+        else:
+            status = "FAILED"
+            claim_class = "UNVERIFIED"
+            summary = f"Darma {action} action failed; no success is claimed."
+            limitation = "Review the failure and pending recovery before retrying."
+        if claim_class == "COMPLETED" and (
+            not isinstance(evidence_sha256, str)
+            or re.fullmatch(r"[0-9a-f]{64}", evidence_sha256) is None
+        ):
+            raise ValueError("Completed Darma actions require an evidence digest.")
+        return self._append(
+            check_id=check_ids[action],
+            status=status,
+            claim_class=claim_class,
+            summary=summary,
+            proves=(
+                f"The configured {action} operation reached its recorded outcome."
+                if outcome == "succeeded"
+                else f"The action outcome was explicitly observed as {outcome}."
+            ),
+            limitations=[limitation],
+            source="automator.bridge.run_reported",
+            evidence_sha256=evidence_sha256,
+        )
+
+    def record_darma_task_summary(
+        self, *, task_count: int, event_count: int
+    ) -> dict[str, object]:
+        if (
+            type(task_count) is not int
+            or task_count < 0
+            or type(event_count) is not int
+            or event_count < 0
+        ):
+            raise ValueError("Task and event counts must be non-negative integers.")
+        return self._append(
+            check_id="darma-task-summary",
+            status="VERIFIED",
+            claim_class="OBSERVED",
+            summary=(
+                f"Darma observed {task_count} task record(s) and "
+                f"{event_count} event record(s) in the local read-only snapshot."
+            ),
+            proves="The configured local database returned bounded task/event records.",
+            limitations=[
+                "Counts and records were observed at capture time only.",
+                "This summary does not claim task correctness or external completion.",
+            ],
+            source="aristotle.read_task_event_snapshot",
+            evidence_sha256=None,
+        )
+
+    def record_darma_correction(
+        self, *, evidence_sha256: str, summary: str
+    ) -> dict[str, object]:
+        if (
+            not isinstance(summary, str)
+            or not 1 <= len(summary.strip()) <= 500
+            or re.fullmatch(r"[0-9a-f]{64}", evidence_sha256) is None
+        ):
+            raise ValueError("Correction summary and evidence digest are invalid.")
+        return self._append(
+            check_id="darma-correction",
+            status="VERIFIED",
+            claim_class="COMPLETED",
+            summary=summary.strip(),
+            proves="A bounded Darma correction was implemented and verified.",
+            limitations=[
+                "This correction proves only the linked evidence, not unrelated behavior.",
+            ],
+            source="Darma accountability correction",
+            evidence_sha256=evidence_sha256,
+        )
+
+    def accountability_snapshot(self) -> dict[str, object]:
+        entries = self.snapshot(limit=100)["entries"]
+        if not isinstance(entries, list):
+            raise EvidenceLedgerError("Evidence ledger entries are invalid.")
+        latest = {
+            entry["check_id"]: entry
+            for entry in entries
+            if isinstance(entry, dict)
+            and entry.get("check_id", "").startswith("darma-")
+        }
+        def claim_class(entry: dict[str, object]) -> str:
+            value = entry.get("claim_class")
+            if isinstance(value, str):
+                return value
+            return (
+                "COMPLETED"
+                if entry.get("status") == "VERIFIED"
+                else "OBSERVED"
+            )
+        failed = [
+            entry
+            for entry in latest.values()
+            if entry.get("status") in {"FAILED", "NOT_VERIFIED", "PREPARATION_ONLY"}
+        ]
+        completed = [
+            entry
+            for entry in latest.values()
+            if claim_class(entry) == "COMPLETED"
+            and entry.get("status") == "VERIFIED"
+        ]
+        pending = [
+            entry
+            for entry in latest.values()
+            if claim_class(entry) in {"INFERRED", "UNVERIFIED"}
+            or entry.get("status") in {"PREPARATION_ONLY", "NOT_MEASURED", "UNKNOWN"}
+        ]
+        observed = [
+            entry for entry in latest.values()
+            if claim_class(entry) == "OBSERVED"
+        ]
+        assurance = bool(latest) and bool(completed) and not failed and all(
+            entry.get("status") not in {"FAILED", "NOT_VERIFIED", "PREPARATION_ONLY"}
+            for entry in latest.values()
+        )
+        known = (
+            "I observed " + ", ".join(
+                str(entry["summary"])
+                .replace("Darma observed ", "", 1)
+                .rstrip(".")
+                for entry in observed
+            )
+            if observed
+            else "I have no new bounded Darma observations."
+        )
+        proved = (
+            "I verified " + ", ".join(
+                str(entry["summary"]).rstrip(".") for entry in completed
+            )
+            if completed
+            else "I have not verified a completed Darma action in this ledger view."
+        )
+        pending_text = (
+            "Pending: " + "; ".join(
+                str(entry["summary"]).rstrip(".") for entry in failed + pending
+            ) + "."
+            if failed or pending
+            else "Pending: none in the current Darma evidence view."
+        )
+        return {
+            "classification_counts": {
+                name: sum(
+                    claim_class(entry) == name for entry in latest.values()
+                )
+                for name in sorted(_CLAIM_CLASSES)
+            },
+            "spoken_summary": (
+                f"{known.rstrip('.')}. {proved.rstrip('.')}. "
+                f"{pending_text.rstrip('.') }."
+            ),
+            "assurance_status": (
+                "DARMA_EVIDENCE_ASSURANCE_VERIFIED"
+                if assurance
+                else "DARMA_EVIDENCE_ASSURANCE_NOT_VERIFIED"
+            ),
+            "darma_confirmation": "spring water" if assurance and completed else None,
+            "latest_entries": list(latest.values()),
+        }
+
     def _append(
         self,
         *,
@@ -208,11 +408,22 @@ class MatrixEvidenceLedger:
         limitations: list[str],
         source: str,
         evidence_sha256: str | None,
+        claim_class: str = "OBSERVED",
     ) -> dict[str, object]:
         if not isinstance(status, str) or status not in _ENTRY_STATUSES:
             raise ValueError("Evidence status is not recognized.")
         if not isinstance(check_id, str) or check_id not in _CHECK_IDS:
             raise ValueError("Evidence check identifier is not recognized.")
+        if claim_class not in _CLAIM_CLASSES:
+            raise ValueError("Evidence claim classification is not recognized.")
+        if (
+            claim_class == "COMPLETED"
+            and (
+                not isinstance(evidence_sha256, str)
+                or re.fullmatch(r"[0-9a-f]{64}", evidence_sha256) is None
+            )
+        ):
+            raise ValueError("Completed evidence requires an evidence digest.")
         if any(
             not isinstance(value, str) or not value.strip()
             for value in (check_id, summary, proves, source)
@@ -229,6 +440,7 @@ class MatrixEvidenceLedger:
                 ),
                 "check_id": check_id,
                 "status": status,
+                "claim_class": claim_class,
                 "summary": summary,
                 "proves": proves,
                 "limitations": limitations,
@@ -281,7 +493,11 @@ class MatrixEvidenceLedger:
             "entry_sha256",
         }
         for expected_sequence, candidate in enumerate(ledger["entries"], start=1):
-            if not isinstance(candidate, dict) or set(candidate) != required_keys:
+            current_keys = required_keys | {"claim_class"}
+            if (
+                not isinstance(candidate, dict)
+                or set(candidate) not in (required_keys, current_keys)
+            ):
                 raise EvidenceLedgerError("Evidence ledger entry structure is invalid.")
             entry = dict(candidate)
             entry_hash = entry.pop("entry_sha256")
@@ -319,6 +535,10 @@ class MatrixEvidenceLedger:
             if (
                 entry.get("sequence") != expected_sequence
                 or entry.get("status") not in _ENTRY_STATUSES
+                or (
+                    "claim_class" in entry
+                    and entry["claim_class"] not in _CLAIM_CLASSES
+                )
                 or entry.get("previous_entry_sha256") != expected_previous
                 or not isinstance(entry_hash, str)
                 or re.fullmatch(r"[0-9a-f]{64}", entry_hash) is None

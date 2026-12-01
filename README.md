@@ -157,8 +157,13 @@ interface. The exporter refuses to overwrite an existing destination file.
 Matrix Aristotle unifies Galileo's persistent chat and multimodal controls,
 Copernicus weather and astronomy, Historian archive search, and Matrix
 simulation/Automator views in one macOS window with the same ember-and-gold
-design. Copernicus is the primary chat copilot for the Matrix agent in this
-desktop; it is not a second independently acting agent. It reuses Galileo's
+design. Darma is the primary chat copilot for the Matrix agent in this
+desktop. Copernicus remains the named, bounded read-only capability set for
+language, weather, astronomy, and approved Matrix/history inspection rather
+than a second independently acting agent. Darma receives a bounded read-only
+snapshot of recent task and event records and cannot mutate them through chat.
+The separate native test and backup buttons still require manual confirmation
+and record only action outcome metadata. It reuses Galileo's
 existing conversation directory and does not migrate
 or combine the separate historical archive, Matrix telemetry, or Copernicus
 browser-session chats. The Matrix Engine panel links directly to the shared
@@ -167,11 +172,394 @@ not persisted. It also exposes the Symbiotic Equilibrium blueprint as an
 in-memory stewardship simulator; its branch pruning never operates on project
 files, archives, or live services.
 
+Cyborg Matrix is merged into this Darma application as a read-only reference
+capability. Darma can validate bounded, safety-locked simulated frames and show
+their explicit limitations; it cannot open serial/network links, transmit
+commands, write registers, or actuate physical devices. The compatibility
+`cyborg_matrix_bridge.py` facade now fails closed for physical communication.
+The native Cyborg status panel reports `serial access: BLOCKED` and
+`physical actuation: BLOCKED`.
+
 The Darma evaluation panel compares a local model's baseline output against
 the Darma empathy/adaptability policy over eight bounded scenarios. Results
 report per-run hashes, failures, and repetition counts, but do not measure
 subjective experience or establish consciousness. Darma has no tools or
-external actions during these evaluations.
+external actions during these evaluations. The panel displays Darma's
+`spring water` confirmation only after every configured Darma policy run passes;
+failed or partial runs withhold it.
+
+### T-FARM-001 design verification
+
+The Matrix panel reports the state of the tomato support draft without making
+load, UV, root, field, or print claims. Verify a compatible OpenSCAD source with:
+
+```bash
+darma-design-verify \
+  --openscad /path/to/arm64/OpenSCAD \
+  --source robotics/farm/T_FARM_SUPPORT_001.scad \
+  --specification robotics/farm/T-FARM-001.spec.json \
+  --output private/output/T_FARM_SUPPORT_001.stl \
+  --report private/output/T_FARM_SUPPORT_001-verification.json
+```
+
+The command refuses existing output files, validates finite STL geometry,
+triangle integrity and the closed-mesh edge count, verifies dimensions, and
+records source/STL/spec SHA-256 hashes. A report is not slicer, machine, print,
+material, structural, or field proof. The downloaded OpenSCAD 2021.01 DMG
+encountered during validation is Intel-only and could not run on arm64 macOS;
+use an Apple-silicon-compatible build.
+
+The base dimensions remain an open comparison, not a final selection. The
+original 30 × 50 mm base and the current 50 × 50 mm base are listed in
+`robotics/farm/T-FARM-001.spec.json`. The existing OpenSCAD reference uses a
+50 × 50 mm base with a 42 mm diameter post. A 30 mm-wide base would be
+narrower than that post: simply changing the base parameter would make the
+post overhang it, so the smaller candidate requires a compatible design and
+review before it can be modeled as intended. Neither candidate has been
+proven stable, root-safe, or suitable for field use. The current design targets
+and geometry verification command continue to describe the 50 × 50 mm
+reference only.
+
+The four-stage bench pilot record template is
+`robotics/farm/T-FARM-001-pilot-protocol.json`. It covers prototype/material
+and print-baseline recording, staged static loading, loaded and residual
+deformation measurements, and a documented watering exposure. The template is
+deliberately `NOT_RUN`; it does not authorize printing or testing. Physical
+testing should wait until a competent person reviews the low-height fixture,
+secondary catch, and test area. Stop on damage, slipping, fixture movement, or
+sudden deflection. The 4 kg endpoint is an unproven draft target, not a safe
+working-load rating; a single watering exposure does not prove durability,
+UV resistance, root safety, or field suitability. Copy the template to a new
+record before entering results and retain measurements and evidence references
+without changing the original.
+
+Create a separate, private run-record copy and review its completeness with:
+
+```bash
+aether-farm-record init --output private/farm/T-FARM-001-run-001.json
+aether-farm-record review private/farm/T-FARM-001-run-001.json
+```
+
+`init` creates a new file with restrictive local permissions and refuses to
+overwrite an existing path. Edit only the copy to enter observations.
+`review` checks required fields, units/ranges, ordered load entries, evidence
+references, and stage dependencies; it reports `NOT_STARTED`, `INCOMPLETE`, or
+`RECORDED`. `RECORDED` means documentation fields are populated, not that
+measurements, evidence, safety, or physical performance have been verified.
+The overall `RECORD_COMPLETE_NOT_A_SAFETY_PASS` status is not a pass/fail
+judgment. All engineering, UV, root-safety, field-safety, and certification
+claims remain disabled.
+
+#### Small-bed observation pilot
+
+The local `aether-farm-pilot` command starts with an empty manual-entry dataset
+or a clearly labeled synthetic demo:
+
+```bash
+aether-farm-pilot template --output farm-observations.json
+aether-farm-pilot simulate --output farm-demo.json
+aether-farm-pilot analyze farm-demo.json
+```
+
+Output paths are new-file-only; existing files are not overwritten. For manual
+observations, add rows to the empty dataset using the fields and bounds in
+`src/aether_engine/farm_pilot.py`, then run `analyze`. Record plant height from
+soil surface to the tallest point, the largest vertical gap between adjacent
+support tie points, and soil moisture only from a probe; leave unmeasured
+values `null`. Use repeat observations with consistent methods. The analysis
+reports coverage and ranges and may flag gaps for human review against the
+draft's 60 cm target; it does not diagnose plants, prescribe treatment, prove
+the design, or control equipment. Synthetic rows are examples, never field
+evidence. No actual field measurements have been collected by this tool.
+
+#### Botany telemetry and guild review
+
+The supplied cultivation draft is stored in
+`botany_farming_toolset.json`; missing threshold values remain `null` and are
+reported as unconfigured. Validate it or compare caller-supplied readings
+without connecting a sensor:
+
+```bash
+aether-botany-farm validate
+aether-botany-farm analyze \
+  --species solanum_lycopersicum \
+  --stage flowering \
+  --readings '{"ph": 6.4, "ec_ms_cm": 2.4, "temp_c": 24}'
+aether-botany-farm guild --species solanum_lycopersicum ocimum_basilicum
+aether-botany-farm nutrient-loop \
+  --species phaseolus_vulgaris azolla_filiculoides
+```
+
+Sensor assessment is read-only and labels inputs as caller-supplied, not
+hardware-verified. Range alerts are operator-review prompts only; no
+irrigation, misting, airflow, or other physical adjustment is connected.
+Engine integrations can explicitly call
+`aether_engine.botany_farming.record_sensor_assessment` with the shared
+`TelemetryLogRecorder` to append an `ADVISORY_ONLY` local event; analysis alone
+does not persist readings.
+Companion review filters profile pairs but does not generate planting
+coordinates or execute a layout. Nitrogen-loop output is intentionally
+not-calculable until measured inputs, validated transfer coefficients, and
+water-quality review are available; species descriptions alone do not prove
+nitrogen delivery or a self-sustaining system. Supplied thresholds and
+ecological relationships remain unverified draft data.
+
+### Private Darma vault
+
+Initialize the password-protected vault with a local hidden prompt; do not put
+the password in shell history or this chat:
+
+```bash
+darma-vault initialize
+```
+
+The six protected collections are important documents, telemetry graphs,
+robotics artifacts, family-personal material, historical archives, and workload
+transfers. The password derives a wrapping key with scrypt; plaintext is never
+stored in the vault. The generated data key is wrapped by password encryption
+and can be stored in a separate recovery copy. SHA-256 verifies each item but
+does not encrypt it.
+
+```bash
+darma-vault put \
+  --collection important-documents \
+  --source /path/to/private-document
+darma-vault inventory
+darma-vault rotate
+```
+
+Rotation is manually confirmed, retains the previous generation, and asks for
+both the current and new password. The vault is outside workload exports and
+private collection names/content are not exposed through the Darma HTTP status
+route. Extraction never overwrites an existing file.
+
+Darma's spoken boundary explains reliability as repeated, evidenced
+follow-through rather than an obligation or a substitute for user choice.
+It highlights competence through proof, expresses appreciation without
+expecting compliance, names mistakes and unresolved verification, and rejects
+loyalty or devotion as substitutes for useful work. Consent is action-specific
+and can be withdrawn.
+
+The Matrix panel also includes **Accountability evidence**. “Capture task
+evidence” records a bounded read-only snapshot in a hash-chained ledger.
+Each Darma action reports `started`, `succeeded`, `failed`, or `cancelled`, and
+the latest evidence is classified as `OBSERVED`, `INFERRED`, `UNVERIFIED`, or
+`COMPLETED`. A completed claim requires a SHA-256 evidence digest.
+
+Darma's spoken accountability summary separates:
+
+- **What I know:** bounded observations and their capture scope.
+- **How I verified it:** completed actions linked to evidence digests.
+- **What remains pending:** cancellation, failure, missing evidence, or an
+  incomplete check.
+
+Cancelled or failed actions, tampered ledgers, missing digests, and incomplete
+checksums withhold Darma's `spring water` confirmation. A hash chain detects
+later modification but is not a digital signature or independent certification.
+
+### Darma Field Lab
+
+The Field Lab supports uncapped creative exploration within bounded local text
+and memory limits while keeping factual and action claims explicit.
+Entries are classified as idea, observation, hypothesis, design, test, result,
+reflection, or poetry. Every entry is linked by sequence/hash and may reference
+project-local artifacts by path plus SHA-256; private vault and family paths
+are rejected.
+
+Poetry is stored as reflection and is never treated as a measurement.
+The unresolved-question queue becomes the next falsifiable experiment.
+The daily spoken brief separates completed work, learning, uncertainty, and
+the next experiment. A design lineage can be traced from idea through CAD,
+geometry proof, slicer review, print observation, field result, and revision.
+
+Hardware/network promotion is review-only. Darma records action-specific human
+approval but does not print, upload, publish, connect, transmit, or actuate.
+Requests such as “start printer” are blocked. Private/family content stays in
+the encrypted vault and is excluded from workload exports.
+
+Build a native `Darma.app` for this Mac with:
+
+```bash
+python3 build_darma.py
+```
+
+For transfer to the Archimedes expansion laptop, build a portable app that does
+not embed this checkout's path:
+
+```bash
+python3 build_darma.py --portable
+```
+
+The portable app uses
+`~/Library/Application Support/AetherSystem/Matrix` by default, or
+`AETHER_PROJECT_PATH` when that environment variable is explicitly set. It never
+overwrites an existing `Darma.app`.
+
+## Archimedes worker and recovery node
+
+Archimedes is an **allowlisted worker and versioned recovery node**, not an
+autonomous authority. It can carry approved `test`, `lint`, `build`, and
+`evaluate` jobs, store encrypted snapshots, and prove a clean restore. It
+cannot receive arbitrary shell commands, delete data, send messages, access a
+cloud account, make payments, operate hardware, or bypass action-specific
+approval through a job request.
+
+Create a versioned encrypted project snapshot from the Darma desktop with
+**Create recovery snapshot…**, or use:
+
+```bash
+archimedes snapshot \
+  --project /path/to/AetherSystem \
+  --output /path/to/recovery/archimedes-recovery.json \
+  --key-file /path/to/separate-key/archimedes-recovery.key
+```
+
+The archive uses a manifest with per-file SHA-256 values. It excludes virtual
+environments, Git data, model weights and build caches, private environment
+files, logs, temporary files, and key files. Existing snapshot/key files are
+never overwritten. Transfer the ciphertext and one-time key through separate
+trusted channels. A backup is not recovery-ready until an actual restore drill
+has passed.
+
+On Archimedes, restore only into an empty or new directory:
+
+```bash
+archimedes restore \
+  --snapshot C:\AetherBackup\archimedes-recovery.json \
+  --key-file C:\SeparateKey\archimedes-recovery.key \
+  --destination C:\AetherRestore\AetherSystem \
+  --proof-file C:\AetherRestore\restore-proof.json
+```
+
+The restore aborts and removes partial output if any path, byte count, or hash
+fails. It never merges into an existing checkout and does not overwrite local
+files. The proof record is written only after every manifest entry verifies.
+
+Use a durable approval-gated queue for heavy work:
+
+```bash
+archimedes submit-job \
+  --project C:\AetherSystem \
+  --queue-dir C:\AetherSystem\.archimedes-jobs \
+  --kind test
+
+# Human-reviewed execution after the job details are inspected:
+archimedes run-job \
+  --queue-dir C:\AetherSystem\.archimedes-jobs \
+  --job-id THE-QUEUED-UUID
+```
+
+Only the static jobs in the allowlist can be submitted. Job records retain the
+status, bounded duration, exit code, and output SHA-256—not the full command
+output or secrets. `submit-job` queues work and cannot execute it.
+
+Node health is read-only and bounded:
+
+```bash
+archimedes health --project C:\AetherSystem
+```
+
+It reports platform, CPU count, detected physical memory, disk capacity, queue
+counts, snapshot age/count, and restore-proof state. Storage and resource
+availability do not establish physical health; storage SMART, thermals, power,
+ECC/RAM defects, and hardware recovery remain unmeasured.
+
+### Recovery cadence and Windows failover
+
+#### One-time Windows SSH setup
+
+On Archimedes, copy
+`scripts/archimedes_setup_ssh.cmd` to the machine, right-click it, and choose
+**Run as administrator**. The default account is `green`; from an elevated
+prompt, another account can be selected with
+`scripts\archimedes_setup_ssh.cmd USERNAME`. The batch file:
+
+1. installs the Windows OpenSSH **Server** capability;
+2. creates `C:\Users\green\AetherSystem\DarmaInbox`;
+3. starts `sshd` automatically;
+4. enables an inbound TCP port 22 firewall rule;
+5. verifies that the port is listening; and
+6. prints local addresses and the SSH host-key fingerprint.
+
+It does not copy a backup, handoff, password, private key, or project data.
+Keep it separate from the recurring backup action because OpenSSH installation
+and firewall changes require elevation, while backups should remain
+repeatable and non-administrative. Review the displayed host fingerprint
+through a separate trusted channel before the first SSH connection.
+
+Schedule `archimedes snapshot` locally once the project is in a stable state;
+macOS can use `launchd` and Windows can use Task Scheduler. Keep the key outside
+the snapshot destination and back it up through a separate trusted mechanism.
+Do not configure unattended key and ciphertext transfer through the same path.
+
+Before depending on Archimedes as backup custody:
+
+1. Confirm SSH or the chosen physical transfer channel manually.
+2. Transfer ciphertext only and verify its SHA-256 on Archimedes.
+3. Transfer the key separately and protect it owner-only.
+4. Restore into a new directory and verify `restore-proof.json`.
+5. Run `pytest`, lint, and a source startup smoke check from the restored copy.
+6. Record the result in Darma's accountability ledger.
+
+If this MacBook becomes unavailable, Archimedes remains a **recovery source**,
+not a silent replacement controller:
+
+1. Verify the latest snapshot and its independent key.
+2. Restore to a fresh Windows directory; do not overwrite the previous restore.
+3. Recreate the Python environment from the restored dependency manifests.
+4. Run the proof commands and review failures.
+5. Resume work from the restored copy manually.
+6. Later reconcile changes by encrypted handoff; conflicting records are
+   blocked and preserved, never silently overwritten.
+
+Remote transfer, Windows SSH, physical custody, and Archimedes-side restore are
+pending until they are actually performed and checksum/evidence verified.
+
+### Darma task/event handoff proof
+
+Darma's Matrix panel summarizes recent tasks and events as read-only context.
+Chat cannot mutate that data. The existing Test and Backup actions remain
+separate, manually confirmed native operations. The native **Create Archimedes
+handoff…** action uses the same confirmation boundary, creates an encrypted
+snapshot and one-time key in separate protected folders, and records only the
+action outcome in Matrix.
+
+For an AirDrop, removable-drive, or same-network handoff, create an encrypted
+snapshot and its separate one-time key:
+
+```bash
+darma-handoff export \
+  --database /path/to/.aether-engine.sqlite3 \
+  --output /path/to/archimedes.darma-handoff.json \
+  --key-file /path/to/archimedes.darma-key
+```
+
+Transfer the handoff and key through **separate trusted channels**. On
+Archimedes, merge only records that do not collide:
+
+```bash
+darma-handoff merge \
+  --database /path/to/.aether-engine.sqlite3 \
+  --handoff /path/to/archimedes.darma-handoff.json \
+  --key-file /path/to/archimedes.darma-key
+```
+
+For optional direct-network transfer, the CLI can send only the encrypted
+ciphertext with SCP; it deliberately does not send the key:
+
+```bash
+darma-handoff export \
+  --database /path/to/.aether-engine.sqlite3 \
+  --output archimedes.darma-handoff.json \
+  --key-file archimedes.darma-key \
+  --scp-destination archimedes:/trusted/inbox
+```
+
+The merge stops before changing either database when task or event IDs contain
+different data. It never silently selects a "newer" side. Tampered ciphertext,
+wrong keys, oversized files, symlinks, and existing output files are rejected.
+The handoff is encrypted at rest; SCP provides transport encryption. AirDrop
+and removable-drive users should still keep the key separate from the snapshot.
 
 Copernicus can also request responses in any language found by ISO 639-1 or
 ISO 639-3 code or by its registered name. Build or refresh the local 7,928-entry
@@ -189,12 +577,15 @@ the response directive only. Historical/ancient languages are explicitly
 instructed to use marked transliteration and English glosses rather than invent
 scripts.
 
-The chat composer can preview a small, reviewed four-mode phrasebook in exact
-English, Latin, Egyptian transliteration, and Old Babylonian/Akkadian
-transliteration. Unsupported modern phrases fail closed with no invented
-translation. These renderings are display-only approximations, are never saved
-as chat commands, and should not be used as scholarly, legal, clinical, or
-operational instructions.
+The chat composer hot-loads `quad_lang_lexicon.json` for live concept fan-out
+across exact English, Latin, Egyptian transliteration/script, and Akkadian
+transliteration/script. The 150 ms client debounce reduces repeated work while
+the Python loader validates and reloads changed JSON without restarting or
+recompiling the engine. Unknown words remain visibly unknown; ancient-script
+placeholders are explicitly not fluent translation. The Rust reference loader
+also reloads by file modification/size. These renderings are display-only
+approximations, are never saved as chat commands, and should not be used as
+scholarly, legal, clinical, grammatical, or operational instructions.
 
 ```bash
 .venv/bin/python build_aristotle.py --output-dir dist/aristotle-ready
@@ -266,6 +657,35 @@ requires network access. Astronomy may download public Skyfield catalog and
 ephemeris files to the per-user cache on first use; the calculation uses the
 coordinates supplied to the tool. Voice input requires on-device macOS speech support
 and microphone/speech permission.
+
+#### Configured connection checks
+
+The Aristotle chat can optionally check TCP connectivity to named endpoints
+configured by the person launching it. This is disabled when
+`AETHER_CONNECTION_TARGETS` is unset. For example, in the Mac terminal before
+launching the source app (replace the example address with the intended device):
+
+```bash
+export AETHER_CONNECTION_TARGETS='{"archimedes":{"address":"192.0.2.10","port":22}}'
+.venv/bin/python -m aether_engine.aristotle_desktop
+```
+
+In Windows PowerShell, set the variable with
+`$env:AETHER_CONNECTION_TARGETS = '{"archimedes":{"address":"192.0.2.10","port":22}}'`
+before launching the app from that same window. Configuration is per process
+and is not automatically transferred between computers. Up to 16 named
+targets are supported; each has a literal IPv4 or IPv6 address and one TCP
+port. Hostnames, arbitrary model-supplied addresses and ports, and network
+discovery are not supported. An invalid configuration causes an explicit chat
+error. Remove the environment variable and restart to disable the capability.
+
+Ask the chat to check a configured name. At most one TCP connection is
+attempted per turn, with a three-second timeout. The response includes the
+measured status; a successful TCP connection **does not** prove SSH login,
+authentication, or service identity. The check sends no credentials or
+commands, but opening a TCP connection can be logged by the target. Qwen must
+support structured tool calls and may still decide not to call the tool. Running
+this check on the Mac diagnoses connectivity from the Mac, not from Archimedes.
 
 To compare the four configured smaller local models using disposable synthetic data, run
 `AETHER_EVAL_MATRIX_MODELS=1 .venv/bin/python -m pytest tests/test_matrix_agent_models.py -q -s`.

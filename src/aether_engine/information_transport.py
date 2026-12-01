@@ -11,11 +11,22 @@ from typing import Any
 
 MAX_PAYLOAD_BYTES = 64 * 1024
 DEFAULT_CHUNK_BYTES = 128
-TRANSPORT_PRINCIPLE_PATH = Path(__file__).resolve().parents[2] / (
-    "radio_information_principles.json"
-)
-INSTALLED_TRANSPORT_PRINCIPLE_PATH = (
-    Path(sys.prefix) / "share" / "aether-engine" / "radio_information_principles.json"
+def _transport_principle_path() -> Path:
+    filename = "radio_information_principles.json"
+    bundle_root = Path(getattr(sys, "_MEIPASS", sys.prefix))
+    executable_resources = Path(sys.executable).resolve().parents[1] / "Resources"
+    candidates = (
+        Path(__file__).resolve().parents[2] / filename,
+        bundle_root / filename,
+        executable_resources / filename,
+        Path(sys.prefix) / "share" / "aether-engine" / filename,
+    )
+    return next((path for path in candidates if path.is_file()), candidates[-1])
+
+
+TRANSPORT_PRINCIPLE_PATH = _transport_principle_path()
+INSTALLED_TRANSPORT_PRINCIPLE_PATH = Path(sys.prefix) / (
+    "share/aether-engine/radio_information_principles.json"
 )
 
 
@@ -25,7 +36,7 @@ def load_transport_principles() -> dict[str, Any]:
         if TRANSPORT_PRINCIPLE_PATH.is_file()
         else INSTALLED_TRANSPORT_PRINCIPLE_PATH
     )
-    if source.is_symlink():
+    if source.is_symlink() and not getattr(sys, "frozen", False):
         raise ValueError("Transport principles cannot be loaded from a symlink.")
     try:
         principles = json.loads(source.read_text(encoding="utf-8"))

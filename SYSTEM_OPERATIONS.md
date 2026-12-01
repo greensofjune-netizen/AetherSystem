@@ -24,6 +24,7 @@ flowchart LR
     GGUF["Local GGUF inference"]
     Ollama["Local Ollama service<br/>installed models"]
     Desktop["Galileo / Aristotle desktop<br/>private loopback server"]
+    Recovery["Archimedes recovery worker<br/>allowlisted queue + encrypted snapshots"]
     Conversations[("Galileo conversation SQLite")]
     Formula["Formula engines and calculators"]
     Actions["Confirmed Automator tests / backups"]
@@ -55,6 +56,7 @@ flowchart LR
     Desktop -.->|explicit confirmation| Actions
     Actions -.-> Store
     Desktop -.->|read/search, if selected| Archive
+    Desktop -.->|explicit snapshot or approved job| Recovery
     User --> Dashboard
     User --> Shell
     Dashboard --> Ollama
@@ -145,8 +147,41 @@ code. See the [API instructions](./README.md#install-and-test) and
 5. Weather requires external Open-Meteo access. Archive excerpts are
    unverified data; the Matrix governor and test-drive telemetry are
    simulations, not real agent execution or hardware enforcement.
+   6. Quad-language concept fan-out hot-loads the repository lexicon from JSON
+      after strict validation. Unknown input stays unknown, ancient scripts are
+      reviewed lexicon mappings rather than fluent translation, and no output is
+      treated as a command or saved as private interpretation evidence.
 
-### 4. Release and deployment
+   ### 4. Archimedes recovery-node path
+
+   1. Create snapshots explicitly with a separate one-time key; never overwrite an
+      existing snapshot or key and never put the key in the same transfer channel.
+   2. Transfer ciphertext to Archimedes, verify its SHA-256, then transfer the key
+      separately through an approved channel.
+   3. Restore only into a new or empty directory. Verify every manifest entry and
+      record proof only after full success.
+   4. Submit only allowlisted test, lint, build, or evaluation jobs. Submission is
+      not execution approval; inspect and run each queued job explicitly.
+   5. Report bounded health and restore proof. CPU/RAM/disk availability is not
+      physical-health evidence and cannot authorize hardware actions.
+   6. Failover is manual: restore, recreate dependencies, verify, and reconcile
+      later with conflict-blocking handoffs. Never silently promote Archimedes.
+
+      ### 5. Private design and vault path
+
+      1. OpenSCAD geometry proof is a local, explicit render into new files. Refuse
+         overwrites and retain source, STL, specification, dimensions, and SHA-256
+         evidence together.
+      2. Geometry proof does not establish slicer, printer, material, structural,
+         ecological, or field safety. Those remain separate, explicit gates.
+      3. Private vault passwords are entered through hidden local prompts only.
+         Never place a password in a command line, environment variable, log, model
+         prompt, Git file, or workload payload.
+      4. Vault rotation must retain the previous generation. Recovery material is
+         password-encrypted and kept separate from the vault.
+      5. Vault content and family-personal archives are excluded from workload export.
+
+   ### 5. Release and deployment
 
 1. Inspect the exact source changes, private-data exclusions, license and
    distribution scope. Do not include local databases, model weights, secrets,
