@@ -453,6 +453,7 @@ class DarmaEvaluationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     model: str = Field(min_length=1, max_length=200)
     repetitions: int = Field(default=1, strict=True, ge=1, le=3)
+    protocol_version: int = Field(default=1, strict=True, ge=1, le=2)
 
 
 class GenesisPositionRequest(BaseModel):
@@ -1045,6 +1046,7 @@ def create_app(
                 request.app.state.engine_runtime,
                 entry.model,
                 repetitions=entry.repetitions,
+                protocol_version=entry.protocol_version,
             )
         except (EngineNotReadyError, OllamaProviderError) as error:
             raise HTTPException(503, str(error)) from error

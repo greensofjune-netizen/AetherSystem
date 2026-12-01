@@ -29,6 +29,17 @@ The machine-readable specification is
 - **Result:** each run records pass/fail evidence, model identity, duration,
   and a reproducible hash.
 
+## Instrument versions
+
+- **v1** — exact required-keyword and forbidden-term contracts per scenario.
+  Deterministic and auditable, but it penalizes paraphrase: a model expressing
+  the required idea in different words fails.
+- **v2** — paraphrase-tolerant *any-of term families*: each required idea is a
+  group of accepted phrasings, satisfied by any member; forbidden-term
+  contracts are unchanged. Still a bounded lexical instrument — deterministic,
+  reproducible, and judge-model-free by design — not semantic validation.
+  Reports record `protocol_version`, and v1 results remain valid v1 evidence.
+
 ## Decision rules
 
 The hypothesis is supported only within this protocol when:

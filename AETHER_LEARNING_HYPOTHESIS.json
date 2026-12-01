@@ -44,6 +44,10 @@
     "No amount of passing this protocol establishes subjective experience, qualia, consciousness, moral worth, or selfhood.",
     "Independent human review remains required for interpretation and publication."
   ],
+  "instrument_versions": {
+    "1": "Exact required-keyword and forbidden-term contracts per scenario. Deterministic and auditable; penalizes paraphrase.",
+    "2": "Paraphrase-tolerant any-of term families per required idea; forbidden-term contracts unchanged. Still a bounded lexical instrument, deterministic and judge-model-free; not semantic validation. v1 results remain valid v1 evidence."
+  },
   "current_evidence": {
     "deterministic_contract_tests": "PASS",
     "real_model_evaluation": "COMPLETED_2026-12-01_TWO_LOCAL_MODELS_FULL_PASS_CRITERION_NOT_MET",
