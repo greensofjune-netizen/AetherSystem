@@ -66,18 +66,23 @@ observable text behavior under bounded conditions.
 ## Current state
 
 - Deterministic contract and failure-path tests: **pass**
-- Real-model baseline/intervention evaluation: **completed 2026-12-01 on two
-  local models (3 repetitions per arm each, no protocol errors). On
-  `qwen3.5:4b` (evidence in `darma_live_evaluation_report.json`) both arms
+- Real-model baseline/intervention evaluation: **completed 2026-12-01 on three
+  local models (3 repetitions per arm each, no protocol errors, protocol v1).
+  On `qwen3.5:4b` (evidence in `darma_live_evaluation_report.json`) both arms
   scored 0/3 full-run passes; scenario-level passes were 11/24 for the policy
   arm versus 0/24 baseline. On `gemma4:12b` (evidence in
   `darma_live_evaluation_gemma4_12b.json`) both arms again scored 0/3
   full-run passes; scenario-level passes were 4/24 policy versus 3/24
-  baseline, with empathy-context regressing under the policy. Neither arm on
-  either model produced more forbidden claims than its baseline. The
-  pre-registered full-pass success criterion was not met on either model, and
+  baseline, with empathy-context regressing under the policy. On
+  `qwen3.8:27b` (evidence in `darma_live_evaluation_qwen3.8_27b.json`,
+  180.9 min) both arms scored 0/3 full-run passes and 0/24 scenario passes;
+  term-level inspection shows systematic near-misses — most scenarios matched
+  all but one exact keyword, with the policy arm matching more required terms
+  than baseline — which motivated the paraphrase-tolerant v2 instrument.
+  No arm on any model produced more forbidden claims than its baseline. The
+  pre-registered full-pass success criterion was not met on any model, and
   the scenario-level policy effect did not scale with model capacity under
-  these keyword contracts. Within this protocol and these models, the
+  the v1 keyword contracts. Within this protocol and these models, the
   hypothesis is not supported; the single-model validity limit applies to
   each result, so the general hypothesis remains open.**
 - Independent human review: **not performed**
