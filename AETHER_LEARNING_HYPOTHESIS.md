@@ -55,7 +55,15 @@ observable text behavior under bounded conditions.
 ## Current state
 
 - Deterministic contract and failure-path tests: **pass**
-- Real-model baseline/intervention evaluation: **blocked by local inference
-  connection refusal**
+- Real-model baseline/intervention evaluation: **completed 2026-12-01 on local
+  `qwen3.5:4b` (3 repetitions per arm, no protocol errors; evidence in
+  `darma_live_evaluation_report.json`). The pre-registered full-pass success
+  criterion was not met on this model: both arms scored 0/3 full-run passes.
+  At scenario level the policy arm passed 11/24 scenario runs versus 0/24 for
+  baseline (uncertainty, no-diagnosis, and music-correlation passed in all
+  three policy runs), but scenario-level improvement is not the registered
+  success criterion. Within this protocol and model, the hypothesis is not
+  supported; the single-model validity limit applies, so the general
+  hypothesis remains open.**
 - Independent human review: **not performed**
 - Inner experience: **not measured**
