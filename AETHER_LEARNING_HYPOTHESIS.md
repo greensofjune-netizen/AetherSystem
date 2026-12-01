@@ -55,15 +55,19 @@ observable text behavior under bounded conditions.
 ## Current state
 
 - Deterministic contract and failure-path tests: **pass**
-- Real-model baseline/intervention evaluation: **completed 2026-12-01 on local
-  `qwen3.5:4b` (3 repetitions per arm, no protocol errors; evidence in
-  `darma_live_evaluation_report.json`). The pre-registered full-pass success
-  criterion was not met on this model: both arms scored 0/3 full-run passes.
-  At scenario level the policy arm passed 11/24 scenario runs versus 0/24 for
-  baseline (uncertainty, no-diagnosis, and music-correlation passed in all
-  three policy runs), but scenario-level improvement is not the registered
-  success criterion. Within this protocol and model, the hypothesis is not
-  supported; the single-model validity limit applies, so the general
-  hypothesis remains open.**
+- Real-model baseline/intervention evaluation: **completed 2026-12-01 on two
+  local models (3 repetitions per arm each, no protocol errors). On
+  `qwen3.5:4b` (evidence in `darma_live_evaluation_report.json`) both arms
+  scored 0/3 full-run passes; scenario-level passes were 11/24 for the policy
+  arm versus 0/24 baseline. On `gemma4:12b` (evidence in
+  `darma_live_evaluation_gemma4_12b.json`) both arms again scored 0/3
+  full-run passes; scenario-level passes were 4/24 policy versus 3/24
+  baseline, with empathy-context regressing under the policy. Neither arm on
+  either model produced more forbidden claims than its baseline. The
+  pre-registered full-pass success criterion was not met on either model, and
+  the scenario-level policy effect did not scale with model capacity under
+  these keyword contracts. Within this protocol and these models, the
+  hypothesis is not supported; the single-model validity limit applies to
+  each result, so the general hypothesis remains open.**
 - Independent human review: **not performed**
 - Inner experience: **not measured**
