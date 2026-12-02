@@ -1391,6 +1391,16 @@ anomaly through five loops and verifies it against the measured value (the
 electroweak physics, stated explicitly), and `compton` integrates the
 Klein-Nishina differential cross-section and verifies the closed-form total
 and the Thomson limit.
+The fabrication bay (`POST /api/formulas/fabrication/`) generates parametric
+binary STL solids and perimeter G-code as pure verified mathematics: `box`
+meshes are checked against exact volume and surface area, `cylinder` meshes
+against the exact prism-polygon volume (with the stated float32 STL
+coordinate precision), and `gcode` output is re-parsed and its path length
+and extrusion compared with closed-form totals. STL audits report triangle
+count, bounds, volume, area, and watertightness. No printer connection,
+serial port, or start/temperature command is ever produced: physical
+printing is a gated physical action under the autonomy policy and
+`ROBOTICS_INTERLOCK.md`.
 These are mathematical simulations, not physical measurements. The same
 experiments are available to the local Matrix agent as the read-only
 `physics_experiment` tool, allowlisted through the shared fail-closed autonomy

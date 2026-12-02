@@ -6,6 +6,11 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from .engine_core import EngineCapability, EngineOrchestrator
+from .fabrication import (
+    generate_box_gcode,
+    generate_box_stl,
+    generate_cylinder_stl,
+)
 from .information_transport import simulate_transport
 from .los_link import (
     PathProfilePoint,
@@ -144,6 +149,26 @@ class QedComptonRequest(FormulaRequest):
     integration_steps: int = Field(
         default=2_000, strict=True, ge=200, le=20_000, multiple_of=2
     )
+
+
+class FabricationBoxRequest(FormulaRequest):
+    width_mm: float = Field(ge=0.1, le=1000, allow_inf_nan=False)
+    depth_mm: float = Field(ge=0.1, le=1000, allow_inf_nan=False)
+    height_mm: float = Field(ge=0.1, le=1000, allow_inf_nan=False)
+
+
+class FabricationCylinderRequest(FormulaRequest):
+    radius_mm: float = Field(ge=0.1, le=500, allow_inf_nan=False)
+    height_mm: float = Field(ge=0.1, le=1000, allow_inf_nan=False)
+    segments: int = Field(default=64, strict=True, ge=8, le=512)
+
+
+class FabricationGcodeRequest(FormulaRequest):
+    width_mm: float = Field(ge=1, le=300, allow_inf_nan=False)
+    depth_mm: float = Field(ge=1, le=300, allow_inf_nan=False)
+    height_mm: float = Field(ge=0.2, le=300, allow_inf_nan=False)
+    layer_height_mm: float = Field(default=0.2, ge=0.05, le=1, allow_inf_nan=False)
+    line_width_mm: float = Field(default=0.4, ge=0.1, le=1.2, allow_inf_nan=False)
 
 
 def _calculate_quantum(entry: QuantumFormulaRequest) -> dict[str, float]:
@@ -319,6 +344,46 @@ def _qed_compton(entry: QedComptonRequest) -> dict[str, object]:
         raise HTTPException(422, str(error)) from error
 
 
+def _stl_payload_to_base64(result: dict[str, object]) -> dict[str, object]:
+    import base64
+
+    payload = result.pop("stl_bytes")
+    assert isinstance(payload, bytes)
+    result["stl_base64"] = base64.b64encode(payload).decode("ascii")
+    return result
+
+
+def _fabrication_box(entry: FabricationBoxRequest) -> dict[str, object]:
+    try:
+        return _stl_payload_to_base64(
+            generate_box_stl(entry.width_mm, entry.depth_mm, entry.height_mm)
+        )
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+
+
+def _fabrication_cylinder(entry: FabricationCylinderRequest) -> dict[str, object]:
+    try:
+        return _stl_payload_to_base64(
+            generate_cylinder_stl(entry.radius_mm, entry.height_mm, entry.segments)
+        )
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+
+
+def _fabrication_gcode(entry: FabricationGcodeRequest) -> dict[str, object]:
+    try:
+        return generate_box_gcode(
+            entry.width_mm,
+            entry.depth_mm,
+            entry.height_mm,
+            layer_height_mm=entry.layer_height_mm,
+            line_width_mm=entry.line_width_mm,
+        )
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+
+
 QUANTUM_CAPABILITY = EngineCapability("formula.quantum", _calculate_quantum)
 QUANTUM_CIRCUIT_CAPABILITY = EngineCapability(
     "formula.quantum-circuit", _simulate_quantum_circuit
@@ -344,6 +409,15 @@ PHYSICS_DOUBLE_SLIT_CAPABILITY = EngineCapability(
 PHYSICS_GROVER_CAPABILITY = EngineCapability("formula.physics-grover", _physics_grover)
 QED_G_FACTOR_CAPABILITY = EngineCapability("formula.qed-g-factor", _qed_g_factor)
 QED_COMPTON_CAPABILITY = EngineCapability("formula.qed-compton", _qed_compton)
+FABRICATION_BOX_CAPABILITY = EngineCapability(
+    "formula.fabrication-box", _fabrication_box
+)
+FABRICATION_CYLINDER_CAPABILITY = EngineCapability(
+    "formula.fabrication-cylinder", _fabrication_cylinder
+)
+FABRICATION_GCODE_CAPABILITY = EngineCapability(
+    "formula.fabrication-gcode", _fabrication_gcode
+)
 formula_engine.register(QUANTUM_CAPABILITY)
 formula_engine.register(QUANTUM_CIRCUIT_CAPABILITY)
 formula_engine.register(SPIN_NETWORK_CAPABILITY)
@@ -357,6 +431,9 @@ formula_engine.register(PHYSICS_DOUBLE_SLIT_CAPABILITY)
 formula_engine.register(PHYSICS_GROVER_CAPABILITY)
 formula_engine.register(QED_G_FACTOR_CAPABILITY)
 formula_engine.register(QED_COMPTON_CAPABILITY)
+formula_engine.register(FABRICATION_BOX_CAPABILITY)
+formula_engine.register(FABRICATION_CYLINDER_CAPABILITY)
+formula_engine.register(FABRICATION_GCODE_CAPABILITY)
 
 
 @formula_router.post("/api/formulas/quantum")
@@ -454,3 +531,28 @@ def qed_compton_formula(
     entry: QedComptonRequest, request: Request
 ) -> dict[str, object]:
     return request.app.state.engine_runtime.execute(QED_COMPTON_CAPABILITY, entry)
+
+
+@formula_router.post("/api/formulas/fabrication/box")
+def fabrication_box_formula(
+    entry: FabricationBoxRequest, request: Request
+) -> dict[str, object]:
+    return request.app.state.engine_runtime.execute(FABRICATION_BOX_CAPABILITY, entry)
+
+
+@formula_router.post("/api/formulas/fabrication/cylinder")
+def fabrication_cylinder_formula(
+    entry: FabricationCylinderRequest, request: Request
+) -> dict[str, object]:
+    return request.app.state.engine_runtime.execute(
+        FABRICATION_CYLINDER_CAPABILITY, entry
+    )
+
+
+@formula_router.post("/api/formulas/fabrication/gcode")
+def fabrication_gcode_formula(
+    entry: FabricationGcodeRequest, request: Request
+) -> dict[str, object]:
+    return request.app.state.engine_runtime.execute(
+        FABRICATION_GCODE_CAPABILITY, entry
+    )

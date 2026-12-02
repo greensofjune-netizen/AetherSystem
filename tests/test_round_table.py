@@ -52,6 +52,8 @@ def test_round_table_seats_are_equal_complete_and_reproducible():
 
     assert runtime.calls == len(ROUND_TABLE_VOICES) == 4
     assert report["scope"] == "LOCAL_DELIBERATION_EQUAL_SEATS_NO_DECISION_AUTHORITY"
+    assert "wood is counted more precious than gold" in report["charter"]
+    assert "grants no authority to act" in report["charter"]
     assert [seat["voice"] for seat in report["seats"]] == [
         "scribe", "engineer", "jester", "empath"
     ]

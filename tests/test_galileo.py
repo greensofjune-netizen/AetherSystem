@@ -903,7 +903,7 @@ def test_command_center_reports_full_system_status(tmp_path):
             bays = {bay["bay"]: bay for bay in report["bays"]}
             assert bays["Robotics actuation"]["status"] == "REQUIRES_HUMAN_APPROVAL"
             assert bays["ROS2"]["status"] in {"INSTALLED", "NOT_INSTALLED"}
-            assert bays["STL / G-code"]["status"] == "TOOLING_PRESENT"
+            assert bays["STL / G-code"]["status"] == "ACTIVE"
             assert "no consciousness claim" in bays["Darma seed"]["detail"]
             assert report["darma"]["inner_experience"] == "NOT_MEASURED_UNRESOLVED"
             assert "never recorded" in report["senses"]["ears"]

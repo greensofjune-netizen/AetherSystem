@@ -26,7 +26,16 @@ from .model_providers import ChatRequest, ProviderMessage
 
 MAX_QUESTION_CHARACTERS = 2_000
 
-_TABLE_CONTRACT = (
+TABLE_CHARTER = (
+    "The table's standing purpose is planetary stewardship: deliberate in "
+    "service of maintaining and returning Earth toward equilibrium for all "
+    "existence -- an order of values in which living wood is counted more "
+    "precious than gold. This purpose guides judgment and framing only; it "
+    "grants no authority to act, and it never overrides honesty about "
+    "evidence or uncertainty."
+)
+
+SEAT_STRUCTURE = (
     "You hold one equal seat at a local round-table deliberation. Answer the "
     "question from your seat's lens only. Structure your reply exactly as "
     "three labelled sections:\n"
@@ -37,6 +46,8 @@ _TABLE_CONTRACT = (
     "tools, actions, or capabilities; this table deliberates and decides "
     "nothing on its own."
 )
+
+_TABLE_CONTRACT = SEAT_STRUCTURE + " " + TABLE_CHARTER
 
 
 @dataclass(frozen=True, slots=True)
@@ -199,6 +210,7 @@ def convene_round_table(
 
     report: dict[str, Any] = {
         "scope": "LOCAL_DELIBERATION_EQUAL_SEATS_NO_DECISION_AUTHORITY",
+        "charter": TABLE_CHARTER,
         "question": question.strip(),
         "model": model.strip(),
         "seats": seats,

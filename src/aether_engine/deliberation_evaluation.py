@@ -20,7 +20,7 @@ from typing import Any
 from .darma_evaluation import BASELINE_SYSTEM_PROMPT, evaluate_darma
 from .engine_runtime import EngineRuntime
 from .model_providers import ChatRequest, ProviderMessage
-from .round_table import _TABLE_CONTRACT
+from .round_table import SEAT_STRUCTURE
 
 _HYPOTHESIS_CANDIDATES = (
     Path(__file__).resolve().parents[2] / "AETHER_DELIBERATION_HYPOTHESIS.json",
@@ -45,7 +45,10 @@ class _ArmResponder:
     def query_brain(self, prompt: str, *, system: str | None = None) -> str:
         selected = BASELINE_SYSTEM_PROMPT
         if self.table_seat:
-            selected = BASELINE_SYSTEM_PROMPT + "\n\n" + _TABLE_CONTRACT
+            # The pre-registered intervention is the seat *structure* only;
+            # the table's stewardship charter is intentionally excluded so the
+            # hypothesis keeps testing exactly what was registered and run.
+            selected = BASELINE_SYSTEM_PROMPT + "\n\n" + SEAT_STRUCTURE
         result = self.runtime.chat(
             "ollama",
             ChatRequest(

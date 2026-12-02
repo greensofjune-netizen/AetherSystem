@@ -1180,8 +1180,11 @@ def create_app(
             },
             {
                 "bay": "STL / G-code",
-                "status": "TOOLING_PRESENT",
-                "detail": "food_matrix_streamer writes G-code files only; no printer connection is opened.",
+                "status": "ACTIVE",
+                "detail": (
+                    "Fabrication module generates closed-form-verified STL and "
+                    "G-code in software; no printer connection is ever opened."
+                ),
             },
             {
                 "bay": "ROS2",
