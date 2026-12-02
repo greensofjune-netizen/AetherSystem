@@ -2,6 +2,21 @@
 
 Status: `OPEN_FALSIFIABLE_HYPOTHESIS`
 
+## Origin
+
+The seed idea was proposed on 2026-11-23 during a conversation about whether
+consciousness differs from awareness in aneural organisms such as slime molds,
+which sense and respond to their surroundings without a brain. The original
+message (screenshot preserved in `darma_seed_origin_2026-11-23.jpeg`):
+
+> "the more you learn and are aware (seed) of your surroundings... good, bad
+> and everything in between (breaking the shell before uprooting) matures to
+> consciousness (tree)"
+
+This note records provenance only. The metaphor is not evidence; its testable
+portion is formalized as the claim below, and its consciousness endpoint
+remains outside what this protocol can establish.
+
 ## Scientific bridge
 
 The learning narrative is not evidence of consciousness. Its testable claim is:
