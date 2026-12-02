@@ -35,7 +35,8 @@
   ],
   "current_evidence": {
     "deterministic_contract_tests": "PASS",
-    "real_model_evaluation": "NOT_YET_RUN",
+    "real_model_evaluation": "SUPPORTED_2026-12-02_QWEN3.5-4B",
+    "real_model_evaluation_detail": "3 repetitions per arm completed without protocol errors on local qwen3.5:4b (CPU, 17.5 min, protocol v2). Scenario-level passes: solo 9/24, table_seat 12/24, meeting the pre-registered primary criterion. Forbidden-term violations were equal (3 vs 3), so no falsifier triggered. Context from the sibling hypothesis: on the same model the explicit Darma policy arm scored 17/24, so structural scaffolding alone (+3) helped less than explicit policy (+8) here; single-model validity limits apply. Evidence: deliberation_live_evaluation_qwen3.5_4b.json, reproducibility_sha256 13ba7f0a9acfd3c3.",
     "independent_review": "NOT_PERFORMED"
   }
 }
