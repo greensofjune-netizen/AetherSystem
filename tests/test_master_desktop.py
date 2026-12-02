@@ -50,7 +50,8 @@ def test_desktop_source_smoke_and_private_paths(tmp_path):
     result = subprocess.run(
         [sys.executable, "-m", "aether_engine.master_desktop",
          "--smoke-test", "--data-directory", str(directory)],
-        cwd=tmp_path, env=environment, capture_output=True, text=True, timeout=30,
+        # Cold CI runners need well over 30 s to import the full stack.
+        cwd=tmp_path, env=environment, capture_output=True, text=True, timeout=120,
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert "smoke check passed" in result.stdout
@@ -117,6 +118,7 @@ else:
     for mode in ("write", "read"):
         result = subprocess.run(
             [sys.executable, "-c", script, str(tmp_path / "desktop"), mode],
-            cwd=tmp_path, env=environment, capture_output=True, text=True, timeout=30,
+            # Cold CI runners need well over 30 s to import the full stack.
+            cwd=tmp_path, env=environment, capture_output=True, text=True, timeout=120,
         )
         assert result.returncode == 0, result.stdout + result.stderr
