@@ -122,11 +122,37 @@ class CopernicusLanguageBridge:
             )
         return directive
 
+    def input_directive(self, source_language: str = "English") -> str:
+        language = self.lookup_language(source_language)
+        if language is None:
+            raise CopernicusLanguageError(
+                f"Unknown ISO-639 code or language name: {source_language}"
+            )
+        name = language["name"]
+        code = language["iso_639_3"]
+        registry_type = language.get("type") or "Unknown"
+        language_type = _TYPE_LABELS.get(registry_type, registry_type)
+        directive = (
+            f"The user's message may be written in {name} (ISO 639-3: {code}; "
+            f"registry type: {language_type}). Read it in that language before "
+            "answering, and state plainly when a reading is ambiguous."
+        )
+        if language_type in {"Ancient", "Historical", "Extinct"}:
+            directive += (
+                " The message may arrive in native script (such as cuneiform or "
+                "hieroglyphic Unicode) or scholarly transliteration. First give "
+                "your reading of the input as a marked transliteration with an "
+                "English gloss, mark uncertain readings as uncertain, and do not "
+                "invent meanings for damaged, unknown, or untranslatable signs."
+            )
+        return directive
+
     def ask_copernicus(
         self,
         user_message: str,
         target_language: str = "English",
         *,
+        source_language: str | None = None,
         requester: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
     ) -> str:
         if not isinstance(user_message, str) or not user_message.strip():
@@ -135,13 +161,16 @@ class CopernicusLanguageBridge:
             raise ValueError(
                 f"User message exceeds {MAX_MESSAGE_CHARACTERS} characters."
             )
+        system = (
+            "You are Copernicus, a local read-only companion. You have no "
+            "persistent memory, file access, or Matrix write capability. "
+            + self.language_directive(target_language)
+        )
+        if source_language is not None:
+            system += " " + self.input_directive(source_language)
         payload: dict[str, Any] = {
             "model": OLLAMA_MODEL,
-            "system": (
-                "You are Copernicus, a local read-only companion. You have no "
-                "persistent memory, file access, or Matrix write capability. "
-                + self.language_directive(target_language)
-            ),
+            "system": system,
             "prompt": (
                 f"[UTC_SYNC: {datetime.now(timezone.utc).isoformat()}] "
                 + user_message

@@ -55,6 +55,14 @@
       </div>
       <form id="copernicus-form" class="copernicus-form">
         <div class="copernicus-language-field">
+          <label for="copernicus-input-language">Input language (what you type in)</label>
+          <input id="copernicus-input-language" name="source_language" type="text"
+            list="copernicus-languages" value="English" maxlength="120"
+            autocapitalize="none" spellcheck="false"
+            aria-describedby="copernicus-input-language-hint">
+          <span id="copernicus-input-language-hint" class="meta">Type in any registered language — including Latin, Ancient Egyptian, or Akkadian (native script or transliteration).</span>
+        </div>
+        <div class="copernicus-language-field">
           <label for="copernicus-language">Response language</label>
           <input id="copernicus-language" name="target_language" type="text"
             list="copernicus-languages" value="English" maxlength="120"
@@ -77,6 +85,8 @@
             <option value="Ancient Greek (to 1453)"></option>
             <option value="Sumerian"></option>
             <option value="Akkadian"></option>
+            <option value="Egyptian (Ancient)"></option>
+            <option value="Official Aramaic (700-300 BCE)"></option>
           </datalist>
           <span id="copernicus-language-hint" class="meta">Enter any ISO-639 code or registered language name. Ancient terms are transliteration-first.</span>
         </div>

@@ -40,6 +40,34 @@ def test_bridge_builds_read_only_language_directive():
         bridge.language_directive("not-a-language")
 
 
+def test_bridge_builds_input_language_directive_for_ancient_scripts():
+    bridge = CopernicusLanguageBridge()
+
+    english = bridge.input_directive("English")
+    akkadian = bridge.input_directive("akk")
+    egyptian = bridge.input_directive("Egyptian (Ancient)")
+    latin = bridge.input_directive("Latin")
+
+    assert "ISO 639-3: eng" in english
+    assert "cuneiform" not in english
+    for ancient in (akkadian, egyptian, latin):
+        assert "transliteration" in ancient
+        assert "do not invent meanings" in ancient
+    assert "ISO 639-3: akk" in akkadian
+    assert "ISO 639-3: egy" in egyptian
+    with pytest.raises(CopernicusLanguageError, match="Unknown"):
+        bridge.input_directive("not-a-language")
+
+    system = bridge.ask_copernicus(
+        "lugal kalag",
+        "en",
+        source_language="akk",
+        requester=lambda payload: {"response": payload["system"]},
+    )
+    assert "The user's message may be written in Akkadian" in system
+    assert "Respond fluently in English" in system
+
+
 def test_bridge_bounds_request_and_rejects_invalid_registry(tmp_path):
     bridge = CopernicusLanguageBridge()
 

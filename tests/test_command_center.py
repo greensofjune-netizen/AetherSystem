@@ -424,6 +424,32 @@ def test_copernicus_chat_uses_session_context_and_optional_weather(matrix, monke
             urlopen(invalid_language_request)
         assert error.value.code == 422
 
+        akkadian_input_request = Request(
+            f"{base_url}/api/chat",
+            data=json.dumps(
+                {"message": "lugal dannum", "source_language": "akk"}
+            ).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urlopen(akkadian_input_request) as response:
+            assert response.status == 200
+        assert "The user's message may be written in Akkadian" in observed["system"]
+        assert "transliteration" in observed["system"]
+        assert "Voice: " in observed["system"]
+
+        invalid_input_language_request = Request(
+            f"{base_url}/api/chat",
+            data=json.dumps(
+                {"message": "Hello", "source_language": "not-a-language"}
+            ).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with pytest.raises(HTTPError) as error:
+            urlopen(invalid_input_language_request)
+        assert error.value.code == 422
+
         weather_context = {
             "city": "Upland, CA",
             "cloud_cover_percent": 42,
@@ -920,6 +946,7 @@ def test_dashboard_personas_are_validated_and_applied(matrix, monkeypatch):
                 body = json.load(response)
             assert body["persona"] == key
             assert matrix.PERSONAS[key]["prompt"] in systems[-1]
+            assert matrix.VOICE_STYLE in systems[-1]
             assert "you cannot execute or control agents" in systems[-1].lower()
             assert "not system instructions" in systems[-1]
         with send({"message": "Hello"}) as response:

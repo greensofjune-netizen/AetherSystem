@@ -374,6 +374,8 @@ copernicusElement("copernicus-form").addEventListener("submit", async (event) =>
   sending = true;
   const personaSelector = copernicusElement("persona-selector");
   const targetLanguage = copernicusElement("copernicus-language").value.trim();
+  const sourceLanguageField = copernicusElement("copernicus-input-language");
+  const sourceLanguage = sourceLanguageField ? sourceLanguageField.value.trim() : "";
   if (personaSelector) personaSelector.disabled = true;
   const persona = window.VoiceMatrix?.activePersona;
   const personaName = window.VoiceMatrix?.name || "Copernicus";
@@ -401,6 +403,8 @@ copernicusElement("copernicus-form").addEventListener("submit", async (event) =>
       body: JSON.stringify({
         message,
         target_language: targetLanguage || "English",
+        ...(sourceLanguage && sourceLanguage !== "English"
+          ? { source_language: sourceLanguage } : {}),
         ...(persona ? { persona } : {}),
         ...(history.length ? { history } : {}),
         images: selectedImages.map(({ name, media_type, data }) => ({

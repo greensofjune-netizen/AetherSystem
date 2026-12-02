@@ -340,13 +340,27 @@ honest disclosure. A passing software benchmark is not scientific peer review,
 physical validation, medical quality assurance, ethical certification, or proof
 that a system is safe or ready for deployment.
 
-The dashboard Copernicus chat offers four local conversation personas:
-Copernicus, Scribe, Propulsion Lead, and Cosmic Jester.
+The dashboard Copernicus chat offers five local conversation personas:
+Copernicus, Scribe, Propulsion Lead, Cosmic Jester, and Poet Laureate.
 Selection changes the chat accent and adds a server-owned style instruction
 to the configured Ollama model; it does not change models, synthesize a
 different audio voice, or give the assistant access to tools. The selection
 lasts for the open page and is not persisted. Other chat surfaces retain their
-existing default. Agent routing is not active.
+existing default. Agent routing is not active. A shared voice-style directive
+also gives Galileo, Aristotle, and dashboard chats permission for wit, wordplay,
+and clearly labeled original verse, with accuracy always taking precedence and
+invented quotations or attributions forbidden.
+
+The chat form has two ISO-639 language fields: **Input language** declares the
+language you are typing in, and **Response language** selects the reply
+language. Both accept any registered code or name, including ancient languages
+such as Latin (`lat`), Ancient Egyptian (`egy`), Akkadian (`akk`), and Sumerian
+(`sux`). For ancient input languages, the directive tells the model to accept
+native-script Unicode or scholarly transliteration, gloss its reading of the
+input before answering, mark uncertain readings, and never invent meanings for
+unknown or damaged signs. Language directives are instructions to the local
+model, not a validated translation service; treat ancient-language output as a
+starting point for scholarship, not an authority.
 
 ### Bounded autonomy contract
 

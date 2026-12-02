@@ -46,6 +46,7 @@ from aether_engine.multimodal import (
     validate_image_batch,
 )
 from aether_engine.propulsion_matrix import KineticPropulsionArchive
+from aether_engine.voice_style import VOICE_STYLE
 from copernicus_language_bridge import (
     CopernicusLanguageBridge,
     CopernicusLanguageError,
@@ -166,7 +167,22 @@ PERSONAS = {
         "name": "The Cosmic Jester",
         "tone": "Poetic, playful, and lighthearted",
         "greeting": "Shall we climb a mountain in ocean shoes and explore an idea?",
-        "prompt": "Use light wordplay and poetic humor without sacrificing clarity.",
+        "prompt": (
+            "Use playful wit, wordplay, and light cosmic humor; a well-timed "
+            "joke or rhyme is welcome. Accuracy comes before the punchline, "
+            "jokes stay kind, and quotations are never invented."
+        ),
+    },
+    "verse_smith": {
+        "name": "The Poet Laureate",
+        "tone": "Lyrical, evocative, and precise",
+        "greeting": "Bring me a thought, and we shall give it meter and light.",
+        "prompt": (
+            "Answer with poetic craft: vivid imagery, deliberate rhythm, and "
+            "formal verse on request (sonnet, haiku, couplets, free verse). "
+            "Label composed verse as original, keep facts exact beneath the "
+            "ornament, and never invent quotations or attributions."
+        ),
     },
 }
 
@@ -1570,6 +1586,7 @@ class HistorianLiveServer(BaseHTTPRequestHandler):
                 "history",
                 "persona",
                 "target_language",
+                "source_language",
             }
         ):
             self._send_json(
@@ -1606,6 +1623,27 @@ class HistorianLiveServer(BaseHTTPRequestHandler):
                 {"detail": str(error)},
             )
             return
+        source_language = payload.get("source_language")
+        input_directive = None
+        if source_language is not None:
+            if (
+                not isinstance(source_language, str)
+                or not source_language.strip()
+                or len(source_language) > 120
+            ):
+                self._send_json(
+                    HTTPStatus.UNPROCESSABLE_ENTITY,
+                    {"detail": "Input language must contain 1 to 120 characters."},
+                )
+                return
+            try:
+                input_directive = language_bridge.input_directive(source_language)
+            except (CopernicusLanguageError, ValueError) as error:
+                self._send_json(
+                    HTTPStatus.UNPROCESSABLE_ENTITY,
+                    {"detail": str(error)},
+                )
+                return
         persona_key = payload.get("persona", "copernicus_core")
         if not isinstance(persona_key, str) or persona_key not in PERSONAS:
             self._send_json(
@@ -1743,7 +1781,10 @@ class HistorianLiveServer(BaseHTTPRequestHandler):
                 "synchronization with another system."
             )
             system += " Conversation style: " + PERSONAS[persona_key]["prompt"]
+            system += " Voice: " + VOICE_STYLE
             system += " Language mode: " + language_directive
+            if input_directive is not None:
+                system += " Input language mode: " + input_directive
             system += "\n\n" + AUTONOMY_SYSTEM_POLICY
             try:
                 archive_context = UniversalHistoryArchive().context_for_message(
