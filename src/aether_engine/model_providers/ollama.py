@@ -3,6 +3,7 @@ from __future__ import annotations
 import http.client
 import json
 import logging
+import os
 import socket
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -265,4 +266,20 @@ class OllamaProvider:
                     sock.shutdown(socket.SHUT_RDWR)
                 except OSError:
                     LOGGER.debug("Ollama socket already closed during shutdown.")
+                if os.name == "nt":
+                    # Windows does not wake a thread blocked in recv on
+                    # shutdown(); only closing the OS handle aborts the read.
+                    # Detach first so later closes by the response's file
+                    # wrapper become harmless no-ops on the dead object.
+                    try:
+                        descriptor = sock.detach()
+                    except OSError:
+                        descriptor = -1
+                    if isinstance(descriptor, int) and descriptor != -1:
+                        try:
+                            socket.close(descriptor)
+                        except OSError:
+                            LOGGER.debug(
+                                "Ollama socket handle already closed during shutdown."
+                            )
             connection.close()

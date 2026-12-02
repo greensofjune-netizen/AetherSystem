@@ -95,12 +95,16 @@ def test_doctor_checks_database_backup_permissions_and_schedule(
         ("Database", "OK"),
         ("Backups", "OK"),
         ("Backup permissions", "OK"),
-        ("Backup schedule", "OK"),
+        # Windows has no launchd; manual Task Scheduler setup is reported.
+        ("Backup schedule", "WARN" if os.name == "nt" else "OK"),
     ]
     assert doctor.execute_complete_medical_sweep() == 0
     output = capsys.readouterr().out
     assert "AETHER ENGINE DOCTOR" in output
-    assert "all checks passed" in output
+    if os.name == "nt":  # the Windows schedule warning keeps the sweep healthy
+        assert "healthy with 1 warning(s)" in output
+    else:
+        assert "all checks passed" in output
 
 
 def test_doctor_reports_corrupt_database_and_invalid_backup(

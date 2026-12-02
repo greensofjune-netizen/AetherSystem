@@ -591,7 +591,8 @@ def test_export_writes_json_and_refuses_to_overwrite(
     assert payload["events"][0]["message"] == "Exported event"
 
     assert main(["--database", database, "export", str(output)]) == 1
-    assert "File exists" in capsys.readouterr().err
+    error_output = capsys.readouterr().err
+    assert "File exists" in error_output or "file already exists" in error_output
 
     assert main(["--database", database, "export", str(output), "--force"]) == 0
     capsys.readouterr()
@@ -873,8 +874,9 @@ def test_backup_creates_dated_json_in_selected_directory(
     backup_files = list(backup_directory.glob("aether-backup-*.json"))
     assert len(backup_files) == 1
     assert str(backup_files[0]) in output
-    assert backup_directory.stat().st_mode & 0o777 == 0o700
-    assert backup_files[0].stat().st_mode & 0o777 == 0o600
+    if os.name != "nt":  # POSIX file modes are not Windows ACLs
+        assert backup_directory.stat().st_mode & 0o777 == 0o700
+        assert backup_files[0].stat().st_mode & 0o777 == 0o600
     payload = json.loads(backup_files[0].read_text(encoding="utf-8"))
     assert payload["tasks"][0]["title"] == "Keep this backup"
     assert payload["events"][0]["message"] == "Backup content"
@@ -961,9 +963,10 @@ def test_backup_secures_existing_snapshots_and_logs(tmp_path: Path, capsys) -> N
     ) == 0
     capsys.readouterr()
 
-    assert backup_directory.stat().st_mode & 0o777 == 0o700
-    assert old_backup.stat().st_mode & 0o777 == 0o600
-    assert launch_log.stat().st_mode & 0o777 == 0o600
+    if os.name != "nt":  # POSIX file modes are not Windows ACLs
+        assert backup_directory.stat().st_mode & 0o777 == 0o700
+        assert old_backup.stat().st_mode & 0o777 == 0o600
+        assert launch_log.stat().st_mode & 0o777 == 0o600
 
 
 def test_replace_restore_creates_safety_backup(tmp_path: Path, capsys) -> None:

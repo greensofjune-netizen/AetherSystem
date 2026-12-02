@@ -9,6 +9,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 from time import perf_counter
@@ -104,11 +105,16 @@ def snapshot_sqlite(source: Path, destination: Path) -> None:
     if source.is_symlink() or not source.is_file():
         raise FileNotFoundError(f"Database is missing or is a symlink: {source}")
     uri = f"file:{quote(str(source.resolve()))}?mode=ro"
-    with sqlite3.connect(uri, uri=True) as src, sqlite3.connect(destination) as dst:
-        src.backup(dst)
-        result = dst.execute("PRAGMA quick_check").fetchone()
-        if result != ("ok",):
-            raise ValueError(f"Database snapshot failed integrity check: {source}")
+    # closing() is required: sqlite3's context manager commits but does not
+    # close, and open handles keep Windows file locks on the snapshot files.
+    with closing(sqlite3.connect(uri, uri=True)) as src, closing(
+        sqlite3.connect(destination)
+    ) as dst:
+        with src, dst:
+            src.backup(dst)
+            result = dst.execute("PRAGMA quick_check").fetchone()
+            if result != ("ok",):
+                raise ValueError(f"Database snapshot failed integrity check: {source}")
     destination.chmod(0o600)
 
 
@@ -132,7 +138,7 @@ def backup_databases(project: Path, galileo_directory: Path) -> tuple[Path, Path
         galileo_snapshot = temp / "galileo.sqlite3"
         snapshot_sqlite(aether_source, aether_snapshot)
         snapshot_sqlite(galileo_source, galileo_snapshot)
-        with sqlite3.connect(aether_snapshot) as connection:
+        with closing(sqlite3.connect(aether_snapshot)) as connection:
             tables = {
                 row[0]
                 for row in connection.execute(
@@ -141,7 +147,7 @@ def backup_databases(project: Path, galileo_directory: Path) -> tuple[Path, Path
             }
             if not {"tasks", "events"} <= tables:
                 raise ValueError("Aether database does not contain expected tables.")
-        with sqlite3.connect(galileo_snapshot) as connection:
+        with closing(sqlite3.connect(galileo_snapshot)) as connection:
             tables = {
                 row[0]
                 for row in connection.execute(

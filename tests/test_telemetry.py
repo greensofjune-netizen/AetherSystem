@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -31,7 +32,8 @@ def test_telemetry_frame_serialization_and_permissions(tmp_path: Path) -> None:
     assert data["anchor_id"] == "e8b93c40"
     assert data["context_reasoning_effort"] == "max"
     assert data["timestamp"] == frame.timestamp
-    assert metric_file.stat().st_mode & 0o777 == 0o600
+    if os.name != "nt":  # POSIX file modes are not Windows ACLs
+        assert metric_file.stat().st_mode & 0o777 == 0o600
 
 
 def test_system_logger_records_events_and_analyzes_anomalies(
@@ -68,7 +70,8 @@ def test_system_logger_records_events_and_analyzes_anomalies(
         "status": "EXCEPTION",
         "telemetry_data": {"error": "Path mismatch"},
     }
-    assert event_file.stat().st_mode & 0o777 == 0o600
+    if os.name != "nt":  # POSIX file modes are not Windows ACLs
+        assert event_file.stat().st_mode & 0o777 == 0o600
     assert captured["host"] == "http://127.0.0.1:11434"
     options = captured["options"]
     assert isinstance(options, dict)

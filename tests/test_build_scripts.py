@@ -55,6 +55,8 @@ def test_aristotle_build_help_names_app(monkeypatch, capsys):
 def test_portable_launcher_does_not_embed_build_project(tmp_path):
     source = build_galileo.launcher_source(tmp_path, "aristotle_desktop", portable=True)
     assert str(tmp_path) not in source
+    assert repr(str(tmp_path)) not in source
     assert "'AetherSystem' / 'Matrix'" in source
     local = build_galileo.launcher_source(tmp_path, "aristotle_desktop", portable=False)
-    assert str(tmp_path) in local
+    # The path is embedded as a Python literal, so compare its repr form.
+    assert f"Path({str(tmp_path)!r})" in local

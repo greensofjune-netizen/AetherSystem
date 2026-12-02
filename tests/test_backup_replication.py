@@ -33,8 +33,9 @@ def test_local_backup_contains_real_project_data_and_is_private(
     assert payload["tasks"][0]["title"] == "Actual task"
     assert payload["tasks"][0]["priority"] == "high"
     assert payload["events"][0]["message"] == "Actual event"
-    assert backup.stat().st_mode & 0o777 == 0o600
-    assert (tmp_path / "local-backups").stat().st_mode & 0o777 == 0o700
+    if os.name != "nt":  # POSIX file modes are not Windows ACLs
+        assert backup.stat().st_mode & 0o777 == 0o600
+        assert (tmp_path / "local-backups").stat().st_mode & 0o777 == 0o700
     assert "Local Aether backup created" in capsys.readouterr().out
 
 

@@ -1,5 +1,6 @@
 import asyncio
 import base64
+import os
 from threading import Event
 from unittest.mock import Mock
 
@@ -282,8 +283,9 @@ def test_galileo_chat_attachments_history_and_reopen(tmp_path, monkeypatch):
     asyncio.run(check())
     reopened = galileo.ConversationStore(tmp_path)
     assert len(reopened.get(reopened.list()[0]["id"])["messages"]) == 4
-    assert reopened.path.stat().st_mode & 0o777 == 0o600
-    assert tmp_path.stat().st_mode & 0o777 == 0o700
+    if os.name != "nt":  # POSIX file modes are not Windows ACLs
+        assert reopened.path.stat().st_mode & 0o777 == 0o600
+        assert tmp_path.stat().st_mode & 0o777 == 0o700
 
 
 def test_galileo_chat_applies_inference_backpressure(tmp_path):

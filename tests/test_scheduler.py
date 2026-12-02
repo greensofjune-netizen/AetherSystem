@@ -1,3 +1,4 @@
+import os
 import plistlib
 import subprocess
 from pathlib import Path
@@ -68,6 +69,7 @@ def launchd_platform(monkeypatch) -> None:
 
 
 @pytest.mark.usefixtures("launchd_platform")
+@pytest.mark.skipif(os.name == "nt", reason="macOS launchd is not available on Windows")
 def test_install_status_and_uninstall_launch_agent(tmp_path: Path) -> None:
     home = tmp_path / "home"
     database = tmp_path / "project" / ".aether-engine.sqlite3"
@@ -158,6 +160,7 @@ def test_uninstall_reports_absent_schedule(tmp_path: Path) -> None:
 
 
 @pytest.mark.usefixtures("launchd_platform")
+@pytest.mark.skipif(os.name == "nt", reason="macOS launchd is not available on Windows")
 def test_status_surfaces_launchctl_failures(tmp_path: Path) -> None:
     class FailedPrint(FakeLaunchctl):
         def __call__(self, command: list[str], **kwargs) -> subprocess.CompletedProcess[str]:
@@ -177,6 +180,7 @@ def test_status_surfaces_launchctl_failures(tmp_path: Path) -> None:
 
 
 @pytest.mark.usefixtures("launchd_platform")
+@pytest.mark.skipif(os.name == "nt", reason="macOS launchd is not available on Windows")
 def test_install_bootstrap_failure_removes_new_plist(tmp_path: Path) -> None:
     class FailedBootstrap(FakeLaunchctl):
         def __call__(self, command: list[str], **kwargs) -> subprocess.CompletedProcess[str]:

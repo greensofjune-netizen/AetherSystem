@@ -217,7 +217,8 @@ def test_audit_and_backup_record_updates_and_deletes(tmp_path: Path):
     assert json.loads(records[2]["old_data"])["name"] == "Example"
     backup = tmp_path / "backup.sqlite3"
     archive.backup(backup)
-    assert backup.stat().st_mode & 0o777 == 0o600
+    if os.name != "nt":  # POSIX file modes are not Windows ACLs
+        assert backup.stat().st_mode & 0o777 == 0o600
     assert KineticPropulsionArchive(backup).audit_history() == records
     with pytest.raises(FileExistsError):
         archive.backup(backup)

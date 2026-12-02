@@ -1,10 +1,12 @@
 import io
 import json
+import os
 import plistlib
 import shlex
 import sqlite3
 import subprocess
 import sys
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -27,14 +29,15 @@ def test_backup_both_databases_and_restore_snapshots(tmp_path):
     aether_backup, galileo_backup = bridge.backup_databases(project, galileo_dir)
     payload = json.loads(aether_backup.read_text(encoding="utf-8"))
     assert payload["tasks"][0]["title"] == "Back up this task"
-    with sqlite3.connect(galileo_backup) as database:
+    with closing(sqlite3.connect(galileo_backup)) as database:
         assert database.execute(
             "SELECT content FROM messages ORDER BY id"
         ).fetchall() == [("Hello",), ("Hi",)]
         assert database.execute("PRAGMA quick_check").fetchone() == ("ok",)
-    assert aether_backup.stat().st_mode & 0o777 == 0o600
-    assert galileo_backup.stat().st_mode & 0o777 == 0o600
-    assert galileo_backup.parent.stat().st_mode & 0o777 == 0o700
+    if os.name != "nt":  # POSIX file modes are not Windows ACLs
+        assert aether_backup.stat().st_mode & 0o777 == 0o600
+        assert galileo_backup.stat().st_mode & 0o777 == 0o600
+        assert galileo_backup.parent.stat().st_mode & 0o777 == 0o700
 
 
 def test_backup_missing_or_invalid_source_does_not_create_empty_backup(tmp_path):
