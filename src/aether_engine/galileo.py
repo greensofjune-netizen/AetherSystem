@@ -62,6 +62,7 @@ from .multimodal import (
 )
 from .propulsion_matrix import KineticPropulsionArchive
 from .request_telemetry import install_request_telemetry
+from .round_table import MAX_QUESTION_CHARACTERS, convene_round_table
 from .voice_style import VOICE_STYLE
 
 LOGGER = logging.getLogger(__name__)
@@ -458,6 +459,12 @@ class DarmaEvaluationRequest(BaseModel):
     model: str = Field(min_length=1, max_length=200)
     repetitions: int = Field(default=1, strict=True, ge=1, le=3)
     protocol_version: int = Field(default=1, strict=True, ge=1, le=2)
+
+
+class RoundTableRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    model: str = Field(min_length=1, max_length=200)
+    question: str = Field(min_length=1, max_length=MAX_QUESTION_CHARACTERS)
 
 
 class GenesisPositionRequest(BaseModel):
@@ -1051,6 +1058,22 @@ def create_app(
                 entry.model,
                 repetitions=entry.repetitions,
                 protocol_version=entry.protocol_version,
+            )
+        except (EngineNotReadyError, OllamaProviderError) as error:
+            raise HTTPException(503, str(error)) from error
+        except (ValueError, RuntimeError) as error:
+            raise HTTPException(422, str(error)) from error
+
+    @app.post("/api/round-table/convene")
+    def round_table_convene(
+        entry: RoundTableRequest, request: Request
+    ) -> dict[str, Any]:
+        try:
+            return convene_round_table(
+                request.app.state.engine_runtime,
+                entry.model,
+                entry.question,
+                max_output_tokens=config.max_output_tokens,
             )
         except (EngineNotReadyError, OllamaProviderError) as error:
             raise HTTPException(503, str(error)) from error

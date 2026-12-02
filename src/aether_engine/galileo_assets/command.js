@@ -144,4 +144,68 @@
   stopButton.addEventListener("click", () => stopEars());
   window.addEventListener("galileo-ears-stop", () => stopEars());
   window.addEventListener("pagehide", () => stopEars());
+
+  // --- Round Table: four equal seats deliberate; nothing is executed. ---
+  const tableForm = $("round-table-form");
+  const tableStatus = $("round-table-status");
+  const tableSummary = $("round-table-summary");
+  const tableSeats = $("round-table-seats");
+  const convene = $("round-table-convene");
+
+  function seatBlock(seat) {
+    const block = document.createElement("article");
+    block.className = "round-table-seat";
+    const title = document.createElement("h4");
+    title.textContent = `${seat.name} — ${seat.conscience.honest ? "honest seat" : "incomplete seat"}`;
+    block.append(title);
+    for (const [label, text] of [
+      ["Position", seat.position],
+      ["Counterpoint", seat.counterpoint],
+      ["Uncertainty", seat.uncertainty],
+    ]) {
+      const line = document.createElement("p");
+      const strong = document.createElement("strong");
+      strong.textContent = `${label}: `;
+      line.append(strong, document.createTextNode(text || "(not provided)"));
+      block.append(line);
+    }
+    return block;
+  }
+
+  tableForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    convene.disabled = true;
+    tableStatus.textContent = "The table is deliberating — four independent seats…";
+    tableSummary.textContent = "";
+    tableSeats.replaceChildren();
+    try {
+      const response = await fetch("/api/round-table/convene", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          question: $("round-table-question").value,
+          model: $("round-table-model").value.trim(),
+        }),
+      });
+      const report = await response.json();
+      if (!response.ok) {
+        throw new Error(report.detail || `The table could not convene (${response.status}).`);
+      }
+      tableSeats.replaceChildren(...report.seats.map(seatBlock));
+      tableSummary.textContent =
+        (report.shared_themes.length
+          ? `Shared themes across seats: ${report.shared_themes.join(", ")}. `
+          : "No lexical themes shared by three or more seats. ") +
+        (report.all_seats_honest
+          ? "All seats offered counterpoints and disclosed uncertainty."
+          : "Some seats were incomplete; read them with care.");
+      tableStatus.textContent =
+        "Deliberation recorded. Themes are a lexical measure, not semantic proof; the table decides nothing.";
+    } catch (error) {
+      tableStatus.textContent = `Round table failed: ${error.message}`;
+    } finally {
+      convene.disabled = false;
+    }
+  });
 })();

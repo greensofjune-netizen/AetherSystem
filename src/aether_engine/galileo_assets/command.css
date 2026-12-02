@@ -69,3 +69,27 @@
   height: 14px;
   accent-color: #f05e1b;
 }
+
+.round-table-station form {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.round-table-station textarea,
+.round-table-station input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.round-table-seat {
+  border-top: 1px solid rgba(240, 94, 27, 0.25);
+  padding-top: 8px;
+  margin-top: 8px;
+  font-size: 0.85rem;
+}
+
+.round-table-seat h4 {
+  margin: 0 0 4px;
+  color: #f0a868;
+}

@@ -138,6 +138,20 @@
               <progress id="ears-meter" max="100" value="0" aria-label="Local sound level"></progress>
               <p id="ears-status" role="status" aria-live="polite">Ears off.</p>
             </div>
+            <div class="command-station round-table-station">
+              <h3>Round Table</h3>
+              <p>Four equal seats — Scribe, Engineer, Jester, Empath — answer the same question independently on the local model. Every seat pairs its position with its strongest counterpoint, uncertainty is required, and no voice chairs the table. The table deliberates only; it decides and executes nothing.</p>
+              <form id="round-table-form" aria-label="Convene the round table">
+                <label for="round-table-question">Question for the table</label>
+                <textarea id="round-table-question" maxlength="2000" rows="2" required></textarea>
+                <label for="round-table-model">Local model</label>
+                <input id="round-table-model" value="qwen3.5:4b" maxlength="200" required spellcheck="false" autocapitalize="none">
+                <button type="submit" id="round-table-convene" class="voice-button">Convene the table</button>
+              </form>
+              <p id="round-table-status" role="status" aria-live="polite"></p>
+              <p id="round-table-summary"></p>
+              <div id="round-table-seats"></div>
+            </div>
           </div>
         </section>
         <section id="matrix-panel" class="panel module-panel" aria-labelledby="matrix-heading" hidden>
