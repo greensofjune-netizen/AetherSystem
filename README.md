@@ -1384,7 +1384,14 @@ steady state), `double-slit` (Fraunhofer fringes checked against
 `x = m*lambda*D/d`), and `grover` (two-qubit Grover search checked against the
 exact amplitude). Every response includes a `verification` section with the
 analytic reference and numeric error so agreement is reported, not assumed.
-These are mathematical simulations, not physical measurements. The same six
+The QED bay adds two measured-physics flagships under `POST /api/formulas/qed/`:
+`g-factor` evaluates the universal perturbative QED series for the electron
+anomaly through five loops and verifies it against the measured value (the
+~5e-12 residual floor is the excluded mass-dependent, hadronic, and
+electroweak physics, stated explicitly), and `compton` integrates the
+Klein-Nishina differential cross-section and verifies the closed-form total
+and the Thomson limit.
+These are mathematical simulations, not physical measurements. The same
 experiments are available to the local Matrix agent as the read-only
 `physics_experiment` tool, allowlisted through the shared fail-closed autonomy
 policy.

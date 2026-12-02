@@ -26,11 +26,15 @@ from .formula_routes import (
     PHYSICS_ORBIT_CAPABILITY,
     PHYSICS_PROJECTILE_CAPABILITY,
     PHYSICS_RELATIVITY_CAPABILITY,
+    QED_COMPTON_CAPABILITY,
+    QED_G_FACTOR_CAPABILITY,
     DoubleSlitPhysicsRequest,
     GroverPhysicsRequest,
     HeatRodPhysicsRequest,
     OrbitPhysicsRequest,
     ProjectilePhysicsRequest,
+    QedComptonRequest,
+    QedGFactorRequest,
     RelativityPhysicsRequest,
     formula_engine,
 )
@@ -80,14 +84,18 @@ _PHYSICS_EXPERIMENTS: dict[str, tuple[type[BaseModel], Any]] = {
     "heat": (HeatRodPhysicsRequest, PHYSICS_HEAT_CAPABILITY),
     "double_slit": (DoubleSlitPhysicsRequest, PHYSICS_DOUBLE_SLIT_CAPABILITY),
     "grover": (GroverPhysicsRequest, PHYSICS_GROVER_CAPABILITY),
+    "qed_g_factor": (QedGFactorRequest, QED_G_FACTOR_CAPABILITY),
+    "compton": (QedComptonRequest, QED_COMPTON_CAPABILITY),
 }
 PHYSICS_TOOL = ChatTool(
     "physics_experiment",
     "Run a bounded local physics simulation verified against its closed-form"
     " solution. Domains: orbit (semi_major_axis_m, central_mass_kg required),"
     " projectile (speed_mps, launch_angle_deg required), relativity"
-    " (velocity_fraction_c required), heat, double_slit, and grover"
-    " (marked_state required). Returns numbers with a verification section;"
+    " (velocity_fraction_c required), heat, double_slit, grover"
+    " (marked_state required), qed_g_factor (electron g-2 series), and"
+    " compton (Klein-Nishina cross-section)."
+    " Returns numbers with a verification section;"
     " it is a mathematical model, not a physical measurement.",
     {
         "type": "object",

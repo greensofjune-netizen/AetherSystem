@@ -21,6 +21,7 @@ from .physics_rnd import (
     simulate_orbit,
     simulate_projectile,
 )
+from .qed import compton_cross_section, electron_g_factor
 from .quantum_engine import (
     MAX_CIRCUIT_GATES,
     MAX_CIRCUIT_QUBITS,
@@ -130,6 +131,19 @@ class GroverPhysicsRequest(FormulaRequest):
     marked_state: Literal["00", "01", "10", "11"]
     shots: int = Field(default=1_024, strict=True, ge=1, le=MAX_MEASUREMENT_SHOTS)
     seed: int = Field(default=7, strict=True, ge=0, le=2**32 - 1)
+
+
+class QedGFactorRequest(FormulaRequest):
+    loops: int = Field(default=5, strict=True, ge=1, le=5)
+
+
+class QedComptonRequest(FormulaRequest):
+    photon_energy_kev: float = Field(
+        default=510.99895069, ge=0.1, le=1e6, allow_inf_nan=False
+    )
+    integration_steps: int = Field(
+        default=2_000, strict=True, ge=200, le=20_000, multiple_of=2
+    )
 
 
 def _calculate_quantum(entry: QuantumFormulaRequest) -> dict[str, float]:
@@ -289,6 +303,22 @@ def _physics_grover(entry: GroverPhysicsRequest) -> dict[str, object]:
         raise HTTPException(422, str(error)) from error
 
 
+def _qed_g_factor(entry: QedGFactorRequest) -> dict[str, object]:
+    try:
+        return electron_g_factor(entry.loops)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+
+
+def _qed_compton(entry: QedComptonRequest) -> dict[str, object]:
+    try:
+        return compton_cross_section(
+            entry.photon_energy_kev, integration_steps=entry.integration_steps
+        )
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+
+
 QUANTUM_CAPABILITY = EngineCapability("formula.quantum", _calculate_quantum)
 QUANTUM_CIRCUIT_CAPABILITY = EngineCapability(
     "formula.quantum-circuit", _simulate_quantum_circuit
@@ -312,6 +342,8 @@ PHYSICS_DOUBLE_SLIT_CAPABILITY = EngineCapability(
     "formula.physics-double-slit", _physics_double_slit
 )
 PHYSICS_GROVER_CAPABILITY = EngineCapability("formula.physics-grover", _physics_grover)
+QED_G_FACTOR_CAPABILITY = EngineCapability("formula.qed-g-factor", _qed_g_factor)
+QED_COMPTON_CAPABILITY = EngineCapability("formula.qed-compton", _qed_compton)
 formula_engine.register(QUANTUM_CAPABILITY)
 formula_engine.register(QUANTUM_CIRCUIT_CAPABILITY)
 formula_engine.register(SPIN_NETWORK_CAPABILITY)
@@ -323,6 +355,8 @@ formula_engine.register(PHYSICS_RELATIVITY_CAPABILITY)
 formula_engine.register(PHYSICS_HEAT_CAPABILITY)
 formula_engine.register(PHYSICS_DOUBLE_SLIT_CAPABILITY)
 formula_engine.register(PHYSICS_GROVER_CAPABILITY)
+formula_engine.register(QED_G_FACTOR_CAPABILITY)
+formula_engine.register(QED_COMPTON_CAPABILITY)
 
 
 @formula_router.post("/api/formulas/quantum")
@@ -406,3 +440,17 @@ def physics_grover_formula(
     entry: GroverPhysicsRequest, request: Request
 ) -> dict[str, object]:
     return request.app.state.engine_runtime.execute(PHYSICS_GROVER_CAPABILITY, entry)
+
+
+@formula_router.post("/api/formulas/qed/g-factor")
+def qed_g_factor_formula(
+    entry: QedGFactorRequest, request: Request
+) -> dict[str, object]:
+    return request.app.state.engine_runtime.execute(QED_G_FACTOR_CAPABILITY, entry)
+
+
+@formula_router.post("/api/formulas/qed/compton")
+def qed_compton_formula(
+    entry: QedComptonRequest, request: Request
+) -> dict[str, object]:
+    return request.app.state.engine_runtime.execute(QED_COMPTON_CAPABILITY, entry)
