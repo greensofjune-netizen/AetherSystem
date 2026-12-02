@@ -208,4 +208,102 @@
       convene.disabled = false;
     }
   });
+
+  // --- 100-Year QED screen: real self-checks under decorative lore. ---
+  const qedCanvas = $("qed-canvas");
+  const qedContext = qedCanvas ? qedCanvas.getContext("2d") : null;
+  let qedFrame = 0;
+  let qedTime = 0;
+
+  function drawQed() {
+    const { width, height } = qedCanvas;
+    qedContext.clearRect(0, 0, width, height);
+    qedContext.strokeStyle = "rgba(240, 140, 40, 0.5)";
+    qedContext.lineWidth = 1;
+    const nodes = [];
+    for (let i = 0; i <= 8; i += 1) {
+      nodes.push([
+        (i / 8) * width,
+        height / 2 + Math.sin(i * 2.1 + 1) * height * 0.32,
+      ]);
+    }
+    for (let i = 0; i < nodes.length; i += 1) {
+      for (let j = i + 1; j < Math.min(i + 3, nodes.length); j += 1) {
+        qedContext.beginPath();
+        qedContext.moveTo(nodes[i][0], nodes[i][1]);
+        qedContext.lineTo(nodes[j][0], height - nodes[j][1]);
+        qedContext.stroke();
+      }
+    }
+    for (const stream of [0, 1, 2]) {
+      qedContext.strokeStyle = `rgba(80, 220, 210, ${0.8 - stream * 0.25})`;
+      qedContext.lineWidth = 2 - stream * 0.5;
+      qedContext.beginPath();
+      for (let x = 0; x <= width; x += 4) {
+        const y =
+          height / 2 +
+          Math.sin(x * 0.02 + qedTime + stream * 1.4) * height * 0.22 +
+          Math.sin(x * 0.045 - qedTime * 1.3 + stream) * height * 0.1;
+        if (x === 0) qedContext.moveTo(x, y);
+        else qedContext.lineTo(x, y);
+      }
+      qedContext.stroke();
+    }
+    qedTime += 0.02;
+    qedFrame = requestAnimationFrame(drawQed);
+  }
+
+  function stopQedScreen() {
+    cancelAnimationFrame(qedFrame);
+    qedFrame = 0;
+  }
+
+  async function postFormula(path, body) {
+    const response = await fetch(path, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const value = await response.json();
+    if (!response.ok) throw new Error(value.detail || `${path} failed.`);
+    return value;
+  }
+
+  async function runQedBattery() {
+    $("qed-run").disabled = true;
+    $("qed-status").textContent = "Running the local verification battery…";
+    try {
+      const battery = await Promise.all([
+        postFormula("/api/formulas/qed/g-factor", { loops: 5 }),
+        postFormula("/api/formulas/qed/compton", {}),
+        postFormula("/api/formulas/physics/heat", {}),
+        postFormula("/api/formulas/physics/double-slit", {}),
+      ]);
+      const gFactor = battery[0];
+      const passed = battery.filter(
+        (result) => result.verification.passed
+      ).length;
+      $("qed-xi").textContent = (gFactor.g_factor / 2).toFixed(12);
+      $("qed-residual").textContent =
+        gFactor.verification.residual.toExponential(2);
+      $("qed-stewardship").textContent =
+        `${((passed / battery.length) * 100).toFixed(2)} (${passed}/${battery.length} checks)`;
+      $("qed-status").textContent =
+        "Battery complete. These are software self-checks of mathematical models, not ecosystem or hardware telemetry.";
+    } catch (error) {
+      $("qed-status").textContent = `Battery failed: ${error.message}`;
+    } finally {
+      $("qed-run").disabled = false;
+    }
+  }
+
+  if (qedContext) {
+    $("qed-run").addEventListener("click", () => void runQedBattery());
+    window.addEventListener("galileo-command-open", () => {
+      if (!qedFrame) drawQed();
+    });
+    window.addEventListener("galileo-ears-stop", stopQedScreen);
+    window.addEventListener("pagehide", stopQedScreen);
+  }
 })();

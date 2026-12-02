@@ -138,6 +138,22 @@
               <progress id="ears-meter" max="100" value="0" aria-label="Local sound level"></progress>
               <p id="ears-status" role="status" aria-live="polite">Ears off.</p>
             </div>
+            <div class="command-station qed-screen-station">
+              <h3>Aether 100-Year QED</h3>
+              <p>The founding concept screen, rendered live. Every number is a real local software self-check: ξ is the five-loop QED g/2 value this engine just computed, and the stewardship factor is the pass rate of the verification battery it just ran. The wave and lattice are decorative; the 100-year horizon is project lore, not a forecast; nothing here is physical telemetry.</p>
+              <canvas id="qed-canvas" width="900" height="220" aria-label="Decorative QED wave and lattice animation"></canvas>
+              <div class="qed-readouts">
+                <div><span class="qed-label">STATE OPERATOR (ξ)</span><strong id="qed-xi">—</strong><span class="qed-sub">g/2, five-loop QED series</span></div>
+                <div><span class="qed-label">VERIFICATION RESIDUAL</span><strong id="qed-residual">—</strong><span class="qed-sub">|series − measured anomaly|</span></div>
+                <div><span class="qed-label">STEWARDSHIP FACTOR</span><strong id="qed-stewardship">—</strong><span class="qed-sub">self-check battery pass rate</span></div>
+              </div>
+              <div class="qed-horizon">
+                <span>Prototype Gap (2025)</span><span>Alignment Chasm (c. 2050)</span><span>Integrated Equilibrium (2126)</span>
+              </div>
+              <p class="qed-horizon-note">Illustrative 100-year lore horizon.</p>
+              <button type="button" id="qed-run" class="voice-button">Run verification battery</button>
+              <p id="qed-status" role="status" aria-live="polite"></p>
+            </div>
             <div class="command-station round-table-station">
               <h3>Round Table</h3>
               <p>Four equal seats — Scribe, Engineer, Jester, Empath — answer the same question independently on the local model. Every seat pairs its position with its strongest counterpoint, uncertainty is required, and no voice chairs the table. The table deliberates only; it decides and executes nothing.</p>

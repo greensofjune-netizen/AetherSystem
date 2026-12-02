@@ -93,3 +93,36 @@
   margin: 0 0 4px;
   color: #f0a868;
 }
+
+.qed-screen-station { grid-column: 1 / -1; }
+
+#qed-canvas {
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  background: #04080c;
+  border: 1px solid rgba(64, 224, 208, 0.25);
+}
+
+.qed-readouts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  margin: 10px 0;
+}
+
+.qed-readouts > div { display: grid; gap: 2px; }
+.qed-label { font-size: 0.7rem; letter-spacing: 0.1em; color: #7fd8d0; }
+.qed-readouts strong { font-size: 1.3rem; color: #aef3ec; font-variant-numeric: tabular-nums; }
+.qed-sub { font-size: 0.72rem; opacity: 0.7; }
+
+.qed-horizon {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: #f0a868;
+  border-top: 1px solid rgba(240, 94, 27, 0.3);
+  padding-top: 6px;
+}
+
+.qed-horizon-note { font-size: 0.7rem; opacity: 0.65; margin: 2px 0 8px; }

@@ -15,8 +15,13 @@ from .empathy_adaptive_agent import EmpathyAdaptivePrototype, PrototypeResponder
 from .engine_runtime import EngineRuntime
 from .model_providers import ChatRequest, ProviderMessage
 
-_HYPOTHESIS_PATH = (
-    Path(__file__).resolve().parents[2] / "AETHER_LEARNING_HYPOTHESIS.json"
+_HYPOTHESIS_CANDIDATES = (
+    Path(__file__).resolve().parents[2] / "AETHER_LEARNING_HYPOTHESIS.json",
+    Path(__file__).resolve().parents[1] / "AETHER_LEARNING_HYPOTHESIS.json",
+)
+_HYPOTHESIS_PATH = next(
+    (path for path in _HYPOTHESIS_CANDIDATES if path.is_file()),
+    _HYPOTHESIS_CANDIDATES[0],
 )
 
 BASELINE_SYSTEM_PROMPT = (
