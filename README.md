@@ -1339,6 +1339,15 @@ without copying rejected input into the displayed error.
 
 Cross-origin requests are denied by default; set `AETHER_CORS_ORIGINS` to a comma-separated list of trusted browser origins only when needed. Inference is serialized because the local model backend is not assumed to be safe for concurrent calls. The service returns HTTP 503 when model weights or the local inference backend are unavailable. Token usage and tool calling are not reported because the current inference engine does not provide those features. CI and the full test suite install the development, API, secure-vault, and spin-network-visualization extras.
 
+**Mendel** (`.github/workflows/maintainer.yml`) is the repository's permanent
+AI maintenance agent: a daily scheduled workflow that runs the full lint,
+type-check, and test sweep on the default branch, opens or updates a
+`mendel-report` issue with the evidence when a check fails, and closes that
+issue when the garden is healthy again. Mendel is fail-closed: it has
+read-only code access plus issue reporting, and never commits, merges, or
+publishes. Assign its issues to a coding agent or maintainer for the actual
+fix, and trigger an on-demand sweep from the Actions tab with "Run workflow".
+
 The experimental behavior-model utility is grouped with the production historian module at `src/aether_engine/historian_behavior.py`. Run its safe model-path scan with `aether-historian-behavior --scan-root .` or `python -m aether_engine.historian_behavior --scan-root .`; training is opt-in with `--train` and requires the optional PyTorch dependency (`python -m pip install -e ".[behavioral-demo]"`). Training is capped at 1,000 steps and is a small character-level demonstration, not the Qwen GGUF inference backend. To query the local Ollama model and review the supplied historian archive, run `aether-historian-behavior --telemetry`; the CLI presents the reviewer as **Aristotle** and defaults to `aethersystem-core` at `localhost:11434`, allows up to 300 seconds for local inference (configurable with `--ollama-timeout`), accepts `--ollama-host`, `--ollama-port`, and `--ollama-model`, and refuses non-loopback hosts. The archive is explicitly presented as unverified input so the model does not treat the supplied historical claims as facts. Automated tests for the utility remain in `tests/test_historian_behavior.py`.
 
 The spin-network boundary calculation is available as `aether-spin-network` or

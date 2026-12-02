@@ -1,0 +1,138 @@
+name: Mendel repository maintainer
+
+# Mendel is the repository's permanent AI maintenance agent. Every day it
+# checks out the default branch, runs the full lint, type-check, and test
+# health sweep, and reports: when something fails it opens (or updates) a
+# maintenance issue with the evidence, and when the garden is healthy again
+# it closes that issue. Mendel is fail-closed by design: read-only access to
+# code plus issue reporting only -- it never commits, merges, or publishes.
+# Assign its issues to a coding agent or a human to perform the actual fix.
+
+on:
+  schedule:
+    - cron: "17 14 * * *" # daily, 06:17 Pacific
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: mendel-maintainer
+  cancel-in-progress: false
+
+jobs:
+  tend:
+    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7.0.1
+      - name: Set up Python
+        uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Install Linux SSH test prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y openssh-server
+          sudo mkdir -p /run/sshd
+      - name: Compile C bridge
+        run: cc -std=c11 -Wall -Wextra -Werror -shared -fPIC src/aether_bridge.c -o /tmp/libaether.so
+      - name: Install Python dependencies
+        run: python -m pip install -e ".[dev,api,ollama,secure-vault,spin-network-visualization]"
+      - name: Install Chromium for monitor readiness
+        run: python -m playwright install --with-deps chromium
+      - name: Lint Python
+        id: lint
+        continue-on-error: true
+        run: ruff check .
+      - name: Type-check Python
+        id: types
+        continue-on-error: true
+        run: mypy
+      - name: Run Python test suite
+        id: tests
+        continue-on-error: true
+        run: python -m pytest
+      - name: Report findings
+        uses: actions/github-script@v8
+        env:
+          LINT: ${{ steps.lint.outcome }}
+          TYPES: ${{ steps.types.outcome }}
+          TESTS: ${{ steps.tests.outcome }}
+        with:
+          script: |
+            const checks = [
+              ["Lint (ruff)", process.env.LINT],
+              ["Type check (mypy)", process.env.TYPES],
+              ["Test suite (pytest)", process.env.TESTS],
+            ];
+            const failed = checks.filter(([, outcome]) => outcome !== "success");
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const table = checks
+              .map(([name, outcome]) => `| ${name} | ${outcome === "success" ? "✅ pass" : "❌ " + outcome} |`)
+              .join("\n");
+            const report = [
+              "## Mendel daily maintenance report",
+              "",
+              `Commit: ${context.sha}`,
+              "",
+              "| Check | Result |",
+              "| --- | --- |",
+              table,
+              "",
+              `[Full run log](${runUrl})`,
+              "",
+              "_Mendel only reports; it never changes code. Assign this issue to a",
+              "coding agent or maintainer to investigate and fix._",
+            ].join("\n");
+            core.summary.addRaw(report).write();
+
+            const label = "mendel-report";
+            const { data: open } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: "open",
+              labels: label,
+            });
+
+            if (failed.length > 0) {
+              const title = `Mendel: ${failed.map(([name]) => name).join(", ")} failing on main`;
+              if (open.length > 0) {
+                await github.rest.issues.update({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: open[0].number,
+                  title,
+                });
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: open[0].number,
+                  body: report,
+                });
+              } else {
+                await github.rest.issues.create({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  title,
+                  body: report,
+                  labels: [label],
+                });
+              }
+              core.setFailed(`Mendel found ${failed.length} failing check(s).`);
+            } else if (open.length > 0) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: open[0].number,
+                body: report + "\n\nAll checks pass again; closing this report.",
+              });
+              await github.rest.issues.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: open[0].number,
+                state: "closed",
+              });
+            }
