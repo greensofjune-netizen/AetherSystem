@@ -73,7 +73,7 @@ ASTRONOMY_TOOL = ChatTool(
     },
 )
 
-_PHYSICS_EXPERIMENTS = {
+_PHYSICS_EXPERIMENTS: dict[str, tuple[type[BaseModel], Any]] = {
     "orbit": (OrbitPhysicsRequest, PHYSICS_ORBIT_CAPABILITY),
     "projectile": (ProjectilePhysicsRequest, PHYSICS_PROJECTILE_CAPABILITY),
     "relativity": (RelativityPhysicsRequest, PHYSICS_RELATIVITY_CAPABILITY),

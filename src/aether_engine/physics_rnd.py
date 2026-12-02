@@ -81,25 +81,31 @@ def simulate_orbit(
         return factor * x, factor * y
 
     def derivative(
-        state: tuple[float, float, float, float],
+        x: float, y: float, vx: float, vy: float
     ) -> tuple[float, float, float, float]:
-        x, y, vx, vy = state
         ax, ay = acceleration(x, y)
         return vx, vy, ax, ay
 
-    state = (periapsis, 0.0, 0.0, speed_periapsis)
+    x, y, vx, vy = periapsis, 0.0, 0.0, speed_periapsis
     dt = period_s / steps
     for _ in range(steps):
-        k1 = derivative(state)
-        k2 = derivative(tuple(s + 0.5 * dt * k for s, k in zip(state, k1)))
-        k3 = derivative(tuple(s + 0.5 * dt * k for s, k in zip(state, k2)))
-        k4 = derivative(tuple(s + dt * k for s, k in zip(state, k3)))
-        state = tuple(
-            s + dt / 6 * (a1 + 2 * a2 + 2 * a3 + a4)
-            for s, a1, a2, a3, a4 in zip(state, k1, k2, k3, k4)
+        k1 = derivative(x, y, vx, vy)
+        k2 = derivative(
+            x + 0.5 * dt * k1[0], y + 0.5 * dt * k1[1],
+            vx + 0.5 * dt * k1[2], vy + 0.5 * dt * k1[3],
         )
+        k3 = derivative(
+            x + 0.5 * dt * k2[0], y + 0.5 * dt * k2[1],
+            vx + 0.5 * dt * k2[2], vy + 0.5 * dt * k2[3],
+        )
+        k4 = derivative(
+            x + dt * k3[0], y + dt * k3[1], vx + dt * k3[2], vy + dt * k3[3]
+        )
+        x = x + dt / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0])
+        y = y + dt / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1])
+        vx = vx + dt / 6 * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2])
+        vy = vy + dt / 6 * (k1[3] + 2 * k2[3] + 2 * k3[3] + k4[3])
 
-    x, y, vx, vy = state
     final_radius = sqrt(x * x + y * y)
     final_energy = 0.5 * (vx * vx + vy * vy) - mu / final_radius
     energy_drift_fraction = abs(final_energy - specific_energy) / abs(specific_energy)
