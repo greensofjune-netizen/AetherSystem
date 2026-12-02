@@ -1339,11 +1339,11 @@ without copying rejected input into the displayed error.
 
 Cross-origin requests are denied by default; set `AETHER_CORS_ORIGINS` to a comma-separated list of trusted browser origins only when needed. Inference is serialized because the local model backend is not assumed to be safe for concurrent calls. The service returns HTTP 503 when model weights or the local inference backend are unavailable. Token usage and tool calling are not reported because the current inference engine does not provide those features. CI and the full test suite install the development, API, secure-vault, and spin-network-visualization extras.
 
-**Mendel** (`.github/workflows/maintainer.yml`) is the repository's permanent
+**Rummage** (`.github/workflows/maintainer.yml`) is the repository's permanent
 AI maintenance agent: a daily scheduled workflow that runs the full lint,
 type-check, and test sweep on the default branch, opens or updates a
-`mendel-report` issue with the evidence when a check fails, and closes that
-issue when the garden is healthy again. Mendel is fail-closed: it has
+`rummage-report` issue with the evidence when a check fails, and closes that
+issue when the garden is healthy again. Rummage is fail-closed: it has
 read-only code access plus issue reporting, and never commits, merges, or
 publishes. Assign its issues to a coding agent or maintainer for the actual
 fix, and trigger an on-demand sweep from the Actions tab with "Run workflow".

@@ -1,10 +1,10 @@
-name: Mendel repository maintainer
+name: Rummage repository maintainer
 
-# Mendel is the repository's permanent AI maintenance agent. Every day it
+# Rummage is the repository's permanent AI maintenance agent. Every day it
 # checks out the default branch, runs the full lint, type-check, and test
 # health sweep, and reports: when something fails it opens (or updates) a
 # maintenance issue with the evidence, and when the garden is healthy again
-# it closes that issue. Mendel is fail-closed by design: read-only access to
+# it closes that issue. Rummage is fail-closed by design: read-only access to
 # code plus issue reporting only -- it never commits, merges, or publishes.
 # Assign its issues to a coding agent or a human to perform the actual fix.
 
@@ -18,7 +18,7 @@ permissions:
   issues: write
 
 concurrency:
-  group: mendel-maintainer
+  group: rummage-maintainer
   cancel-in-progress: false
 
 jobs:
@@ -74,7 +74,7 @@ jobs:
               .map(([name, outcome]) => `| ${name} | ${outcome === "success" ? "✅ pass" : "❌ " + outcome} |`)
               .join("\n");
             const report = [
-              "## Mendel daily maintenance report",
+              "## Rummage daily maintenance report",
               "",
               `Commit: ${context.sha}`,
               "",
@@ -84,12 +84,12 @@ jobs:
               "",
               `[Full run log](${runUrl})`,
               "",
-              "_Mendel only reports; it never changes code. Assign this issue to a",
+              "_Rummage only reports; it never changes code. Assign this issue to a",
               "coding agent or maintainer to investigate and fix._",
             ].join("\n");
             core.summary.addRaw(report).write();
 
-            const label = "mendel-report";
+            const label = "rummage-report";
             const { data: open } = await github.rest.issues.listForRepo({
               owner: context.repo.owner,
               repo: context.repo.repo,
@@ -98,7 +98,7 @@ jobs:
             });
 
             if (failed.length > 0) {
-              const title = `Mendel: ${failed.map(([name]) => name).join(", ")} failing on main`;
+              const title = `Rummage: ${failed.map(([name]) => name).join(", ")} failing on main`;
               if (open.length > 0) {
                 await github.rest.issues.update({
                   owner: context.repo.owner,
@@ -121,7 +121,7 @@ jobs:
                   labels: [label],
                 });
               }
-              core.setFailed(`Mendel found ${failed.length} failing check(s).`);
+              core.setFailed(`Rummage found ${failed.length} failing check(s).`);
             } else if (open.length > 0) {
               await github.rest.issues.createComment({
                 owner: context.repo.owner,
