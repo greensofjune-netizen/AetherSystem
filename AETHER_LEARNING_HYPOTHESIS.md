@@ -93,5 +93,15 @@ observable text behavior under bounded conditions.
   under-measured paraphrasing models. The policy broadened dimension coverage
   but reduced run-to-run consistency, and the full-pass criterion was still
   not met in either arm. No forbidden terms appeared.**
+- Instrument v2 full matrix (evidence in `darma_live_evaluation_qwen3.5_4b_v2.json`
+  and `darma_live_evaluation_qwen3.8_27b_v2.json`): **all three baselines
+  scored exactly 9/24 scenario passes, each passing a different trio of
+  dimensions consistently. Policy gains were +8 on qwen3.5:4b (17/24, five
+  dimensions at 3/3), +2 on gemma4:12b, and 0 on qwen3.8:27b, where the policy
+  swapped rather than added passing dimensions. The measured policy benefit
+  decreased monotonically with model capacity under the fair instrument.
+  Forbidden-term counts were equal across arms everywhere, and no arm on any
+  model met the pre-registered full-pass criterion, so the hypothesis remains
+  unsupported across the complete 3-model x 2-instrument matrix.**
 - Independent human review: **not performed**
 - Inner experience: **not measured**
