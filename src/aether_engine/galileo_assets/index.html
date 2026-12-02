@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="/perception.css">
   <link rel="stylesheet" href="/genesis.css">
   <link rel="stylesheet" href="/darma.css">
+  <link rel="stylesheet" href="/command.css">
   <link rel="stylesheet" href="/hypothalamus.css">
   <script src="/speech.js" defer></script>
   <script src="/hypothalamus.js" defer></script>
@@ -23,6 +24,7 @@
   <script src="/perception.js" defer></script>
   <script src="/genesis.js" defer></script>
   <script src="/darma.js" defer></script>
+  <script src="/command.js" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -42,6 +44,7 @@
       <div class="workspace">
         <nav class="tabs" aria-label="Galileo spaces">
           <button type="button" class="tab active" data-tab="chat" aria-current="page">Chat</button>
+          <button type="button" class="tab" data-tab="command">Command Deck <span aria-hidden="true">◉</span></button>
           <button type="button" class="tab" data-tab="weather">Weather <span aria-hidden="true">↗</span></button>
           <button type="button" class="tab" data-tab="stargazer">Stargazer <span aria-hidden="true">✧</span></button>
           <button type="button" class="tab" data-tab="astrology">Astrology <span aria-hidden="true">☉</span></button>
@@ -94,6 +97,47 @@
             </form>
             <p id="chat-progress" class="attachment-hint" role="status" aria-live="polite">Enter to send · Shift+Enter for a new line.</p>
             <p class="composer-footnote">GALILEO CAN MAKE MISTAKES. CHECK IMPORTANT DETAILS.</p>
+          </div>
+        </section>
+        <section id="command-panel" class="panel command-panel" aria-labelledby="command-heading" hidden>
+          <div class="module-heading"><div><span class="eyebrow">AETHER COMMAND DECK</span><h2 id="command-heading">Full systems overview</h2><p>Live software status for the local engine: health, telemetry, research bays, and senses. This deck reports software state only; it does not monitor or control physical hardware, and no reading here is a physical measurement.</p></div><span aria-hidden="true">◉</span></div>
+          <div class="command-actions">
+            <button type="button" id="command-refresh" class="voice-button">Scan all stations</button>
+            <span id="command-status" role="status" aria-live="polite">Open the deck and scan to report.</span>
+          </div>
+          <div class="command-grid">
+            <div class="command-station">
+              <h3>System doctor</h3>
+              <table><caption class="sr-only">System doctor diagnostics</caption><tbody id="command-doctor-rows"></tbody></table>
+            </div>
+            <div class="command-station">
+              <h3>Engine core — state <span id="command-engine-state">unknown</span></h3>
+              <table><caption class="sr-only">Engine runtime status</caption><tbody id="command-engine-rows"></tbody></table>
+            </div>
+            <div class="command-station">
+              <h3>Local AI</h3>
+              <p id="command-ai-summary"></p>
+              <table><caption class="sr-only">Installed local models</caption><tbody id="command-ai-rows"></tbody></table>
+            </div>
+            <div class="command-station">
+              <h3>R&amp;D bays</h3>
+              <table><caption class="sr-only">Research bay statuses</caption><tbody id="command-bays-rows"></tbody></table>
+            </div>
+            <div class="command-station">
+              <h3>Records</h3>
+              <p id="command-backup">No backup scan yet.</p>
+              <p id="command-darma">No Darma scan yet.</p>
+            </div>
+            <div class="command-station ears-station">
+              <h3>Ears — local sound level</h3>
+              <p>The microphone starts only when you choose. The level meter runs entirely in this window: audio is never recorded, saved, or sent to any model or server. Leaving this deck turns the ears off. Eyes live in the Camera tab.</p>
+              <div class="command-actions">
+                <button type="button" id="ears-start" class="voice-button">Start ears</button>
+                <button type="button" id="ears-stop" class="voice-button" disabled>Stop ears</button>
+              </div>
+              <progress id="ears-meter" max="100" value="0" aria-label="Local sound level"></progress>
+              <p id="ears-status" role="status" aria-live="polite">Ears off.</p>
+            </div>
           </div>
         </section>
         <section id="matrix-panel" class="panel module-panel" aria-labelledby="matrix-heading" hidden>

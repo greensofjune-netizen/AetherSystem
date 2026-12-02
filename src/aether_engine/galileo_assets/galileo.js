@@ -779,12 +779,14 @@
         if (active) item.setAttribute('aria-current', 'page');
         else item.removeAttribute('aria-current');
       });
-      for (const name of ['chat', 'weather', 'stargazer', 'astrology', 'formula', 'genesis', 'darma', 'workspace', 'propulsion', 'perception', 'matrix', 'history']) {
+      for (const name of ['chat', 'command', 'weather', 'stargazer', 'astrology', 'formula', 'genesis', 'darma', 'workspace', 'propulsion', 'perception', 'matrix', 'history']) {
         const panel = $(`${name}-panel`);
         if (panel) panel.hidden = name !== selected;
       }
       if (selected !== 'perception') window.dispatchEvent(new Event('galileo-camera-stop'));
       else window.dispatchEvent(new Event('galileo-camera-open'));
+      if (selected !== 'command') window.dispatchEvent(new Event('galileo-ears-stop'));
+      else window.dispatchEvent(new Event('galileo-command-open'));
       if (selected === 'weather' || selected === 'stargazer') {
         const frame = $(`${selected}-frame`);
         if (!frame.hasAttribute('src')) frame.src = `/${selected}`;

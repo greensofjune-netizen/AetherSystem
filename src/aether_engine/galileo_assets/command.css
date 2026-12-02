@@ -1,0 +1,71 @@
+.command-panel {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+  overflow-y: auto;
+}
+
+.command-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.command-station {
+  border: 1px solid rgba(240, 94, 27, 0.35);
+  border-radius: 12px;
+  padding: 14px 16px;
+  background:
+    linear-gradient(165deg, rgba(240, 94, 27, 0.06), rgba(0, 0, 0, 0.25));
+}
+
+.command-station h3 {
+  margin: 0 0 4px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+  color: #f0a868;
+}
+
+.command-station table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.command-station td {
+  padding: 4px 8px 4px 0;
+  border-bottom: 1px solid rgba(240, 94, 27, 0.14);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.command-station td[data-state="OK"],
+.command-station td[data-state="ACTIVE"],
+.command-station td[data-state="INSTALLED"],
+.command-station td[data-state="ALLOWED"] { color: #7ddf9a; }
+
+.command-station td[data-state="WARN"],
+.command-station td[data-state="TOOLING_PRESENT"],
+.command-station td[data-state="REQUIRES_HUMAN_APPROVAL"] { color: #f0c36a; }
+
+.command-station td[data-state="FAIL"],
+.command-station td[data-state="NOT_INSTALLED"],
+.command-station td[data-state="BLOCKED"],
+.command-station td[data-state="UNAVAILABLE"] { color: #f08a7a; }
+
+#command-engine-state[data-state="OK"] { color: #7ddf9a; }
+#command-engine-state[data-state="WARN"] { color: #f0c36a; }
+
+.command-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.ears-station progress {
+  width: 100%;
+  height: 14px;
+  accent-color: #f05e1b;
+}

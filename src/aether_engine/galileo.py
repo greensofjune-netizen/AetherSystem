@@ -30,8 +30,9 @@ from workspace_matrix_bridge import MAX_BATCH_RECORDS, EthicalWorkspaceBridge
 
 from .astrology import NatalChartRequest, calculate_natal_chart
 from .astronomy_engine import get_astronomy_engine
-from .autonomy_policy import AUTONOMY_SYSTEM_POLICY
-from .darma_evaluation import evaluate_darma_comparison
+from .autonomy_policy import AUTONOMY_SYSTEM_POLICY, AutonomyAction, evaluate_autonomy
+from .darma_evaluation import _load_hypothesis, evaluate_darma_comparison
+from .engine_doctor import AetherEngineDoctor
 from .engine_runtime import EngineConfig, EngineNotReadyError, EngineRuntime
 from .formula_routes import formula_engine, formula_router
 from .genesis_timeline import simulate_display_position
@@ -1056,6 +1057,130 @@ def create_app(
         except (ValueError, RuntimeError) as error:
             raise HTTPException(422, str(error)) from error
 
+    @app.get("/api/command/center")
+    def command_center(request: Request) -> dict[str, Any]:
+        """Aggregate local software status; never a physical measurement."""
+        import shutil as _shutil
+
+        runtime = request.app.state.engine_runtime
+        report: dict[str, Any] = {
+            "scope": "LOCAL_SOFTWARE_STATUS_NOT_PHYSICAL_MONITORING",
+            "generated_utc": datetime.now(timezone.utc).isoformat(),
+            "engine": runtime.status(),
+        }
+
+        try:
+            health = runtime.health("ollama")
+            models = runtime.list_models("ollama")
+            report["local_ai"] = {
+                "available": bool(health.available),
+                "model_count": int(health.model_count),
+                "detail": "Local Ollama responded.",
+                "models": [
+                    {"name": model.name, "capabilities": list(model.capabilities)}
+                    for model in models
+                ],
+            }
+        except (EngineNotReadyError, OllamaProviderError, LookupError) as error:
+            report["local_ai"] = {
+                "available": False,
+                "model_count": 0,
+                "detail": str(error),
+                "models": [],
+            }
+
+        doctor_results: list[dict[str, str]] = []
+        backups_detail = "No linked project; backups are tracked per project."
+        if aristotle_project is not None:
+            database = aristotle_project / ".aether-engine.sqlite3"
+            if database.is_file() and not database.is_symlink():
+                try:
+                    doctor_results = [
+                        {"name": item.name, "status": item.status, "detail": item.detail}
+                        for item in AetherEngineDoctor(database).diagnostics()
+                    ]
+                except (OSError, sqlite3.Error, ValueError) as error:
+                    doctor_results = [
+                        {"name": "System doctor", "status": "FAIL", "detail": str(error)}
+                    ]
+            else:
+                doctor_results = [
+                    {
+                        "name": "Database",
+                        "status": "WARN",
+                        "detail": "Project database not found; doctor checks skipped.",
+                    }
+                ]
+            backup_dir = aristotle_project / ".aether-backups"
+            snapshots = sorted(backup_dir.glob("aether-backup-*.json"))
+            if snapshots:
+                latest = snapshots[-1]
+                backups_detail = (
+                    f"{len(snapshots)} local snapshot(s); latest {latest.name}."
+                )
+            else:
+                backups_detail = "No local backup snapshots found."
+        report["doctor"] = doctor_results
+        report["backups"] = {"detail": backups_detail}
+
+        try:
+            hypothesis_status = str(_load_hypothesis()["status"])
+        except RuntimeError as error:
+            hypothesis_status = f"UNAVAILABLE ({error})"
+        report["darma"] = {
+            "status": hypothesis_status,
+            "inner_experience": "NOT_MEASURED_UNRESOLVED",
+        }
+
+        actuation = evaluate_autonomy(AutonomyAction.PHYSICAL_ACTUATION)
+        physics = [
+            name
+            for name in report["engine"]["capabilities"]
+            if name.startswith("formula.physics-")
+        ]
+        ros2_path = _shutil.which("ros2")
+        report["bays"] = [
+            {
+                "bay": "Physics R&D",
+                "status": "ACTIVE" if physics else "WARN",
+                "detail": f"{len(physics)} closed-form-verified capabilities registered.",
+            },
+            {
+                "bay": "Quantum lab",
+                "status": "ACTIVE",
+                "detail": "Bounded state-vector simulator; exact math, not hardware.",
+            },
+            {
+                "bay": "Darma seed",
+                "status": hypothesis_status,
+                "detail": "Observable-behavior evidence only; no consciousness claim.",
+            },
+            {
+                "bay": "STL / G-code",
+                "status": "TOOLING_PRESENT",
+                "detail": "food_matrix_streamer writes G-code files only; no printer connection is opened.",
+            },
+            {
+                "bay": "ROS2",
+                "status": "INSTALLED" if ros2_path else "NOT_INSTALLED",
+                "detail": (
+                    f"ros2 executable found at {ros2_path}."
+                    if ros2_path
+                    else "No ROS2 runtime detected on this machine; integration is future R&D."
+                ),
+            },
+            {
+                "bay": "Robotics actuation",
+                "status": actuation.status.value,
+                "detail": actuation.reason,
+            },
+        ]
+        report["senses"] = {
+            "eyes": "Camera tab: explicit start, local vision analysis, never saved without consent.",
+            "ears": "Command Deck meter: explicit start, level measured locally, never recorded or sent.",
+        }
+        return report
+
     @app.post("/api/astrology/chart")
     def astrology_chart(entry: NatalChartRequest) -> dict[str, object]:
         try:
@@ -1105,6 +1230,8 @@ def create_app(
             "genesis.css": (assets / "genesis.css", "text/css"),
             "darma.js": (assets / "darma.js", "text/javascript"),
             "darma.css": (assets / "darma.css", "text/css"),
+            "command.js": (assets / "command.js", "text/javascript"),
+            "command.css": (assets / "command.css", "text/css"),
             "workspace.js": (assets / "workspace.js", "text/javascript"),
             "workspace.css": (assets / "workspace.css", "text/css"),
             "speech.js": (observatory / "speech.js", "text/javascript"),

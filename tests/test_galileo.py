@@ -12,7 +12,12 @@ from aether_engine import galileo
 from aether_engine.database import AetherStore
 from aether_engine.engine_runtime import EngineConfig
 from aether_engine.galileo_desktop import DesktopServer, run_desktop
-from aether_engine.model_providers import ChatResult, ModelInfo, OllamaProviderError
+from aether_engine.model_providers import (
+    ChatResult,
+    ModelInfo,
+    OllamaProviderError,
+    ProviderHealth,
+)
 
 
 def test_camera_analysis_and_explicit_feedback_are_local(tmp_path, monkeypatch):
@@ -860,3 +865,55 @@ def test_window_shutdown_interrupts_waiting_ollama_response(monkeypatch):
         server.server_close()
         serving.join(timeout=2)
         worker.join(timeout=2)
+
+
+def test_command_center_reports_full_system_status(tmp_path):
+    project = tmp_path / "project"
+    project.mkdir()
+    AetherStore(project / ".aether-engine.sqlite3").add_task("Deck check")
+    provider = Mock()
+    provider.health.return_value = ProviderHealth(True, 1)
+    provider.list_models.return_value = (ModelInfo("qwen3.5:4b", ("vision",)),)
+    app = galileo.create_app(
+        tmp_path / "data", token="test",
+        aristotle_project=project, model_provider=provider,
+    )
+
+    async def check():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app, client=("127.0.0.1", 1)),
+            base_url="http://127.0.0.1",
+        ) as client:
+            await client.get("/?token=test")
+            response = await client.get("/api/command/center")
+            assert response.status_code == 200
+            report = response.json()
+
+            assert report["scope"] == "LOCAL_SOFTWARE_STATUS_NOT_PHYSICAL_MONITORING"
+            assert report["engine"]["state"] == "ready"
+            assert any(
+                name.startswith("formula.physics-")
+                for name in report["engine"]["capabilities"]
+            )
+            assert report["local_ai"]["available"] is True
+            assert report["local_ai"]["models"][0]["name"] == "qwen3.5:4b"
+            assert any(item["name"] == "Database" for item in report["doctor"])
+            assert "snapshot" in report["backups"]["detail"]
+
+            bays = {bay["bay"]: bay for bay in report["bays"]}
+            assert bays["Robotics actuation"]["status"] == "REQUIRES_HUMAN_APPROVAL"
+            assert bays["ROS2"]["status"] in {"INSTALLED", "NOT_INSTALLED"}
+            assert bays["STL / G-code"]["status"] == "TOOLING_PRESENT"
+            assert "no consciousness claim" in bays["Darma seed"]["detail"]
+            assert report["darma"]["inner_experience"] == "NOT_MEASURED_UNRESOLVED"
+            assert "never recorded" in report["senses"]["ears"]
+
+            page = await client.get("/")
+            assert "Command Deck" in page.text
+            for asset_route in ("/command.js", "/command.css"):
+                assert (await client.get(asset_route)).status_code == 200
+
+    try:
+        asyncio.run(check())
+    finally:
+        app.state.engine_runtime.stop()

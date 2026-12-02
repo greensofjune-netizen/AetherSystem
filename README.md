@@ -514,6 +514,20 @@ If Qwen cannot load because memory is insufficient, the Camera tab stops and
 displays the Ollama error. A smaller installed text model can still be selected
 for chat, but it does not replace the camera's vision model.
 
+The **Command Deck** tab is the full-systems overview: one scan reports the
+system doctor diagnostics, engine-core state and registered capabilities,
+installed local models, research-bay statuses (physics R&D, quantum lab, the
+Darma seed hypothesis, STL/G-code tooling, ROS2 detection, and robotics
+actuation with its autonomy-policy gate), backup records, and the senses. The
+deck reports local software state only — nothing on it monitors or controls
+physical hardware, and no reading is a physical measurement. Its **Ears**
+station is a microphone sound-level meter that starts only when you choose:
+the level is measured entirely in the page, audio is never recorded, saved, or
+sent to any model or server, and leaving the deck stops the microphone. Eyes
+remain in the Camera tab. On Windows, `launch_command_center.bat` opens the
+deck as a native loopback-only window via `aether_engine.aristotle_desktop`
+(requires `pywebview`); the same `--browser` preview flag works everywhere.
+
 Supported attachments: UTF-8 `.txt`, `.md`, `.py`, `.js`, `.ts`, `.json`, `.csv`,
 `.log`, `.html`, `.css`, `.yaml`, `.yml`, and `.toml`, plus JPEG, PNG, and WebP
 images. Limits are 10 text files (60,000 bytes per file, 120,000 bytes total),
