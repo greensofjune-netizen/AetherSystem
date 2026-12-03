@@ -1,426 +1,125 @@
 <style>
-    html,
-    body {
-        min-height: 100%;
-        margin: 0;
-        background: #09111f;
-    }
+    html, body { min-height: 100%; margin: 0; background: #04080d; }
 
     #aether-engine-api {
-        --ae-bg: #09111f;
-        --ae-panel: #111d30;
-        --ae-panel-soft: #15243a;
-        --ae-line: rgba(165, 190, 225, 0.16);
-        --ae-text: #f2f6fc;
-        --ae-muted: #a9b8cb;
-        --ae-accent: #72e0ce;
-        --ae-blue: #83b9ff;
-        color: var(--ae-text);
+        --qed-bg: #04080d;
+        --qed-panel: rgba(10, 22, 34, 0.82);
+        --qed-line: rgba(84, 220, 208, 0.16);
+        --qed-lattice: rgba(240, 140, 40, 0.55);
+        --qed-text: #eef7f9;
+        --qed-muted: #93b4bd;
+        --qed-cyan: #54dcd0;
+        --qed-cyan-soft: #9ceee6;
+        --qed-amber: #f0a048;
+        --qed-green: #6fe3a1;
+        color: var(--qed-text);
         background:
-            radial-gradient(ellipse at 80% 0%, rgba(48, 113, 157, 0.2), transparent 36rem),
-            var(--ae-bg);
-        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        line-height: 1.6;
+            radial-gradient(ellipse 90rem 40rem at 70% -10%, rgba(32, 90, 110, 0.35), transparent),
+            radial-gradient(ellipse 60rem 30rem at 10% 110%, rgba(150, 70, 20, 0.12), transparent),
+            var(--qed-bg);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        line-height: 1.65;
         min-height: 100vh;
-        padding: 0 24px 32px;
+        padding: 0 24px 40px;
         color-scheme: dark;
     }
+    #aether-engine-api *, #aether-engine-api *::before, #aether-engine-api *::after { box-sizing: border-box; }
+    #aether-engine-api a { color: inherit; text-decoration: none; }
+    #aether-engine-api a:focus-visible { outline: 3px solid var(--qed-cyan); outline-offset: 4px; border-radius: 4px; }
+    #aether-engine-api .ae-wrap { max-width: 1140px; margin: 0 auto; }
+    #aether-engine-api .ae-skip { position: absolute; left: -10000px; top: 8px; z-index: 5; background: var(--qed-text); color: var(--qed-bg); padding: 8px 12px; }
+    #aether-engine-api .ae-skip:focus { left: 8px; }
 
-    #aether-engine-api *,
-    #aether-engine-api *::before,
-    #aether-engine-api *::after {
-        box-sizing: border-box;
+    #aether-engine-api .ae-nav { min-height: 78px; display: flex; align-items: center; justify-content: space-between; gap: 24px; border-bottom: 1px solid var(--qed-line); }
+    #aether-engine-api .ae-brand { display: inline-flex; align-items: center; gap: 12px; font-size: 0.9rem; font-weight: 700; letter-spacing: 0.16em; }
+    #aether-engine-api .ae-mark { display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid rgba(84, 220, 208, 0.55); border-radius: 50%; color: var(--qed-cyan); box-shadow: 0 0 18px rgba(84, 220, 208, 0.25), inset 0 0 12px rgba(84, 220, 208, 0.12); }
+    #aether-engine-api .ae-nav-links { display: flex; flex-wrap: wrap; gap: 24px; color: var(--qed-muted); font-size: 0.88rem; letter-spacing: 0.04em; }
+    #aether-engine-api .ae-nav-links a:hover { color: var(--qed-cyan); }
+
+    #aether-engine-api .qed-hero { position: relative; overflow: hidden; margin-top: 34px; border: 1px solid var(--qed-line); border-radius: 22px; background: linear-gradient(170deg, rgba(8, 20, 30, 0.9), rgba(4, 8, 13, 0.95)); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(84, 220, 208, 0.05); padding: clamp(28px, 5vw, 56px); }
+    #aether-engine-api .qed-wavefield { position: absolute; inset: 0; opacity: 0.85; pointer-events: none;
+        background-image:
+            repeating-linear-gradient(115deg, transparent 0 46px, var(--qed-lattice) 46px 47px, transparent 47px 110px),
+            repeating-linear-gradient(-115deg, transparent 0 52px, rgba(240, 140, 40, 0.35) 52px 53px, transparent 53px 120px);
+        mask-image: radial-gradient(ellipse 85% 70% at 60% 45%, black 30%, transparent 78%);
+        -webkit-mask-image: radial-gradient(ellipse 85% 70% at 60% 45%, black 30%, transparent 78%);
     }
-
-    #aether-engine-api a {
-        color: inherit;
-        text-decoration: none;
+    #aether-engine-api .qed-stream { position: absolute; left: -15%; width: 130%; height: 120px; pointer-events: none; opacity: 0.9;
+        background-repeat: repeat-x; background-size: 420px 120px; animation: qed-drift 16s linear infinite;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='120'%3E%3Cpath d='M0 60 Q52 8 105 60 T210 60 T315 60 T420 60' fill='none' stroke='%2354dcd0' stroke-width='2.2' opacity='0.9'/%3E%3Cpath d='M0 60 Q52 112 105 60 T210 60 T315 60 T420 60' fill='none' stroke='%239ceee6' stroke-width='1.2' opacity='0.55'/%3E%3C/svg%3E");
+        filter: drop-shadow(0 0 7px rgba(84, 220, 208, 0.65));
     }
+    #aether-engine-api .qed-stream-a { top: 24%; }
+    #aether-engine-api .qed-stream-b { top: 42%; animation-duration: 22s; animation-direction: reverse; opacity: 0.55; transform: scaleY(0.7); }
+    #aether-engine-api .qed-stream-c { top: 60%; animation-duration: 27s; opacity: 0.35; transform: scaleY(1.3); }
+    @keyframes qed-drift { from { background-position-x: 0; } to { background-position-x: -420px; } }
+    @media (prefers-reduced-motion: reduce) { #aether-engine-api .qed-stream { animation: none; } }
 
-    #aether-engine-api a:focus-visible {
-        outline: 3px solid var(--ae-accent);
-        outline-offset: 4px;
-        border-radius: 4px;
-    }
+    #aether-engine-api .qed-hero-inner { position: relative; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(280px, 0.9fr); gap: clamp(28px, 6vw, 72px); align-items: center; }
+    #aether-engine-api .ae-eyebrow { display: inline-flex; align-items: center; gap: 10px; color: var(--qed-cyan); font-size: 0.72rem; font-weight: 650; letter-spacing: 0.24em; text-transform: uppercase; }
+    #aether-engine-api .ae-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--qed-cyan); box-shadow: 0 0 10px var(--qed-cyan); }
+    #aether-engine-api h1 { margin: 14px 0 16px; font-size: clamp(2.3rem, 5.4vw, 3.6rem); line-height: 1.06; letter-spacing: -0.015em; font-weight: 640; }
+    #aether-engine-api h1 span { color: var(--qed-cyan-soft); text-shadow: 0 0 24px rgba(84, 220, 208, 0.45); }
+    #aether-engine-api .ae-lede { max-width: 46ch; color: var(--qed-muted); font-size: 1.04rem; }
+    #aether-engine-api .ae-actions { display: flex; flex-wrap: wrap; gap: 14px; margin: 26px 0 18px; }
+    #aether-engine-api .ae-button { display: inline-flex; align-items: center; padding: 11px 22px; border-radius: 999px; font-size: 0.92rem; font-weight: 600; letter-spacing: 0.02em; border: 1px solid transparent; }
+    #aether-engine-api .ae-button-primary { background: linear-gradient(120deg, #2fbcae, #54dcd0); color: #04231f; box-shadow: 0 8px 28px rgba(84, 220, 208, 0.35); }
+    #aether-engine-api .ae-button-primary:hover { filter: brightness(1.08); }
+    #aether-engine-api .ae-button-secondary { border-color: rgba(240, 160, 72, 0.5); color: var(--qed-amber); }
+    #aether-engine-api .ae-button-secondary:hover { background: rgba(240, 160, 72, 0.1); }
+    #aether-engine-api .ae-trust-note { display: flex; gap: 10px; align-items: baseline; color: var(--qed-muted); font-size: 0.85rem; max-width: 52ch; }
 
-    #aether-engine-api .ae-wrap {
-        max-width: 1120px;
-        margin: 0 auto;
-    }
+    #aether-engine-api .qed-readout { position: relative; display: grid; gap: 14px; background: var(--qed-panel); border: 1px solid var(--qed-line); border-radius: 18px; padding: 22px 24px; backdrop-filter: blur(4px); }
+    #aether-engine-api .qed-readout-row { display: grid; gap: 2px; border-bottom: 1px dashed rgba(84, 220, 208, 0.18); padding-bottom: 12px; }
+    #aether-engine-api .qed-readout-row:last-child { border-bottom: 0; padding-bottom: 0; }
+    #aether-engine-api .qed-key { font-size: 0.68rem; letter-spacing: 0.22em; color: var(--qed-cyan); text-transform: uppercase; }
+    #aether-engine-api .qed-value { font-size: 1.5rem; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--qed-cyan-soft); }
+    #aether-engine-api .qed-sub { font-size: 0.74rem; color: var(--qed-muted); }
+    #aether-engine-api .qed-gauge { display: flex; align-items: center; gap: 16px; }
+    #aether-engine-api .qed-ring { width: 86px; height: 86px; border-radius: 50%; flex: none; display: grid; place-items: center;
+        background: conic-gradient(var(--qed-green) 0 358deg, rgba(111, 227, 161, 0.12) 358deg 360deg); box-shadow: 0 0 24px rgba(111, 227, 161, 0.3); }
+    #aether-engine-api .qed-ring-core { width: 66px; height: 66px; border-radius: 50%; background: #071219; display: grid; place-items: center; text-align: center; font-size: 0.95rem; font-weight: 700; color: var(--qed-green); line-height: 1.1; }
+    #aether-engine-api .qed-ring-core small { display: block; font-size: 0.55rem; font-weight: 500; color: var(--qed-muted); letter-spacing: 0.1em; }
 
-    #aether-engine-api .ae-skip {
-        position: absolute;
-        left: -10000px;
-        top: 8px;
-        z-index: 5;
-        background: var(--ae-text);
-        color: var(--ae-bg);
-        padding: 8px 12px;
-    }
+    #aether-engine-api .qed-statline { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin: 30px 0 0; position: relative; }
+    #aether-engine-api .qed-stat { background: rgba(6, 14, 21, 0.75); border: 1px solid var(--qed-line); border-radius: 14px; padding: 14px 16px; }
+    #aether-engine-api .qed-stat strong { display: block; font-size: 1.5rem; color: var(--qed-cyan-soft); font-variant-numeric: tabular-nums; }
+    #aether-engine-api .qed-stat span { font-size: 0.74rem; color: var(--qed-muted); }
 
-    #aether-engine-api .ae-skip:focus {
-        left: 8px;
-    }
+    #aether-engine-api .qed-horizon { display: flex; justify-content: space-between; gap: 12px; margin: 26px 2px 0; padding-top: 14px; border-top: 1px solid rgba(240, 140, 40, 0.35); color: var(--qed-amber); font-size: 0.72rem; letter-spacing: 0.08em; position: relative; }
+    #aether-engine-api .qed-horizon::before { content: ""; position: absolute; top: -5px; left: 0; width: 9px; height: 9px; border-radius: 50%; background: var(--qed-amber); box-shadow: 0 0 10px var(--qed-amber); }
+    #aether-engine-api .qed-horizon-note { margin: 4px 2px 0; font-size: 0.68rem; color: var(--qed-muted); }
 
-    #aether-engine-api .ae-nav {
-        min-height: 76px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 24px;
-        border-bottom: 1px solid var(--ae-line);
-    }
+    #aether-engine-api .ae-section { padding: 64px 0 8px; }
+    #aether-engine-api .ae-section-head { max-width: 62ch; margin-bottom: 30px; }
+    #aether-engine-api h2 { margin: 10px 0 10px; font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -0.01em; font-weight: 640; }
+    #aether-engine-api .ae-section-head p:last-child { color: var(--qed-muted); }
+    #aether-engine-api .ae-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+    #aether-engine-api .ae-card { background: var(--qed-panel); border: 1px solid var(--qed-line); border-radius: 16px; padding: 22px; transition: border-color 160ms ease, transform 160ms ease; }
+    #aether-engine-api .ae-card:hover { border-color: rgba(84, 220, 208, 0.45); transform: translateY(-2px); }
+    #aether-engine-api .ae-card-index { font-size: 0.68rem; letter-spacing: 0.2em; color: var(--qed-amber); }
+    #aether-engine-api .ae-card h3 { margin: 10px 0 8px; font-size: 1.05rem; }
+    #aether-engine-api .ae-card p { margin: 0; color: var(--qed-muted); font-size: 0.92rem; }
 
-    #aether-engine-api .ae-brand {
-        display: inline-flex;
-        align-items: center;
-        gap: 12px;
-        font-size: 0.92rem;
-        font-weight: 750;
-        letter-spacing: 0.12em;
-    }
+    #aether-engine-api .ae-endpoints { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    #aether-engine-api .ae-endpoint { background: rgba(6, 14, 21, 0.7); border: 1px solid var(--qed-line); border-left: 3px solid var(--qed-cyan); border-radius: 12px; padding: 16px 18px; }
+    #aether-engine-api .ae-method { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem; color: var(--qed-cyan-soft); }
+    #aether-engine-api .ae-endpoint p { margin: 8px 0 0; color: var(--qed-muted); font-size: 0.88rem; }
 
-    #aether-engine-api .ae-mark {
-        display: grid;
-        width: 38px;
-        height: 38px;
-        place-items: center;
-        border: 1px solid rgba(114, 224, 206, 0.5);
-        border-radius: 11px;
-        color: var(--ae-accent);
-        letter-spacing: -0.08em;
-    }
+    #aether-engine-api .ae-code-card { background: rgba(5, 12, 18, 0.9); border: 1px solid var(--qed-line); border-radius: 16px; overflow: hidden; position: relative; }
+    #aether-engine-api .ae-code-head { display: flex; justify-content: space-between; padding: 12px 18px; border-bottom: 1px solid var(--qed-line); color: var(--qed-muted); font-size: 0.78rem; letter-spacing: 0.08em; }
+    #aether-engine-api .ae-code-body { padding: 18px; }
+    #aether-engine-api pre { margin: 0; overflow-x: auto; }
+    #aether-engine-api code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.86rem; color: var(--qed-cyan-soft); }
+    #aether-engine-api .ae-code-comment { color: var(--qed-muted); }
+    #aether-engine-api .ae-code-note { margin: 14px 0 0; color: var(--qed-muted); font-size: 0.8rem; }
 
-    #aether-engine-api .ae-nav-links {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 24px;
-        color: var(--ae-muted);
-        font-size: 0.9rem;
-    }
+    #aether-engine-api .ae-security { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 1fr); gap: 40px; background: var(--qed-panel); border: 1px solid var(--qed-line); border-radius: 18px; padding: clamp(22px, 4vw, 40px); }
+    #aether-engine-api .ae-security ul { margin: 0; padding-left: 20px; color: var(--qed-muted); display: grid; gap: 10px; font-size: 0.92rem; }
+    #aether-engine-api .ae-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-top: 70px; padding-top: 22px; border-top: 1px solid var(--qed-line); color: var(--qed-muted); font-size: 0.8rem; }
 
-    #aether-engine-api .ae-nav-links a:hover,
-    #aether-engine-api .ae-text-link:hover {
-        color: var(--ae-accent);
-    }
-
-    #aether-engine-api .ae-hero {
-        display: grid;
-        grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
-        align-items: center;
-        gap: clamp(32px, 7vw, 88px);
-        padding: 82px 0 74px;
-    }
-
-    #aether-engine-api .ae-eyebrow {
-        display: inline-flex;
-        align-items: center;
-        gap: 9px;
-        color: var(--ae-accent);
-        font-size: 0.75rem;
-        font-weight: 700;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-    }
-
-    #aether-engine-api .ae-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: var(--ae-accent);
-    }
-
-    #aether-engine-api h1,
-    #aether-engine-api h2,
-    #aether-engine-api h3,
-    #aether-engine-api p {
-        margin-top: 0;
-    }
-
-    #aether-engine-api h1 {
-        max-width: 720px;
-        margin-bottom: 22px;
-        font-size: clamp(2.6rem, 6.7vw, 5rem);
-        line-height: 1.04;
-        letter-spacing: -0.055em;
-    }
-
-    #aether-engine-api h1 span {
-        color: var(--ae-accent);
-    }
-
-    #aether-engine-api .ae-lede {
-        max-width: 660px;
-        margin-bottom: 28px;
-        color: var(--ae-muted);
-        font-size: clamp(1.05rem, 2vw, 1.2rem);
-    }
-
-    #aether-engine-api .ae-actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px;
-        margin-bottom: 28px;
-    }
-
-    #aether-engine-api .ae-button {
-        display: inline-flex;
-        min-height: 46px;
-        align-items: center;
-        justify-content: center;
-        padding: 10px 18px;
-        border: 1px solid var(--ae-line);
-        border-radius: 9px;
-        font-size: 0.92rem;
-        font-weight: 700;
-    }
-
-    #aether-engine-api .ae-button-primary {
-        border-color: var(--ae-accent);
-        background: var(--ae-accent);
-        color: #07151a !important;
-    }
-
-    #aether-engine-api .ae-button-primary:hover {
-        background: #9af0e2;
-    }
-
-    #aether-engine-api .ae-button-secondary:hover {
-        border-color: var(--ae-blue);
-    }
-
-    #aether-engine-api .ae-trust-note {
-        display: flex;
-        align-items: flex-start;
-        gap: 10px;
-        color: var(--ae-muted);
-        font-size: 0.88rem;
-    }
-
-    #aether-engine-api .ae-trust-note strong {
-        color: var(--ae-text);
-    }
-
-    #aether-engine-api .ae-code-card,
-    #aether-engine-api .ae-card,
-    #aether-engine-api .ae-security {
-        border: 1px solid var(--ae-line);
-        border-radius: 16px;
-        background: linear-gradient(145deg, rgba(21, 36, 58, 0.96), rgba(13, 25, 42, 0.94));
-    }
-
-    #aether-engine-api .ae-code-card {
-        overflow: hidden;
-        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.28);
-    }
-
-    #aether-engine-api .ae-code-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 16px 20px;
-        border-bottom: 1px solid var(--ae-line);
-        color: var(--ae-muted);
-        font-size: 0.76rem;
-        font-weight: 700;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-    }
-
-    #aether-engine-api .ae-code-body {
-        padding: 20px;
-    }
-
-    #aether-engine-api pre {
-        overflow-x: auto;
-        margin: 0;
-        color: #e3f3ff;
-        font: 0.9rem/1.8 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
-    }
-
-    #aether-engine-api .ae-code-comment {
-        color: #8da3bc;
-    }
-
-    #aether-engine-api .ae-code-note {
-        margin: 18px 0 0;
-        color: var(--ae-muted);
-        font-size: 0.85rem;
-    }
-
-    #aether-engine-api .ae-section {
-        padding: 46px 0;
-    }
-
-    #aether-engine-api .ae-section-head {
-        max-width: 660px;
-        margin-bottom: 26px;
-    }
-
-    #aether-engine-api .ae-section h2 {
-        margin-bottom: 10px;
-        font-size: clamp(1.8rem, 4vw, 2.5rem);
-        letter-spacing: -0.04em;
-    }
-
-    #aether-engine-api .ae-section-head p {
-        margin-bottom: 0;
-        color: var(--ae-muted);
-    }
-
-    #aether-engine-api .ae-grid {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 16px;
-    }
-
-    #aether-engine-api .ae-card {
-        padding: 22px;
-    }
-
-    #aether-engine-api .ae-card-index {
-        color: var(--ae-accent);
-        font: 0.8rem ui-monospace, SFMono-Regular, Menlo, monospace;
-    }
-
-    #aether-engine-api .ae-card h3 {
-        margin: 16px 0 8px;
-        font-size: 1.08rem;
-    }
-
-    #aether-engine-api .ae-card p {
-        margin: 0;
-        color: var(--ae-muted);
-        font-size: 0.92rem;
-    }
-
-    #aether-engine-api .ae-endpoints {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px;
-    }
-
-    #aether-engine-api .ae-endpoint {
-        display: grid;
-        grid-template-columns: minmax(110px, 0.6fr) minmax(0, 1.4fr);
-        gap: 16px;
-        align-items: start;
-        padding: 16px 18px;
-        border: 1px solid var(--ae-line);
-        border-radius: 10px;
-        background: rgba(17, 29, 48, 0.7);
-    }
-
-    #aether-engine-api .ae-method {
-        color: var(--ae-accent);
-        font: 0.82rem ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-weight: 700;
-    }
-
-    #aether-engine-api .ae-path {
-        display: block;
-        color: var(--ae-text);
-        font: 0.82rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
-        overflow-wrap: anywhere;
-    }
-
-    #aether-engine-api .ae-endpoint p {
-        grid-column: 1 / -1;
-        margin: 0;
-        color: var(--ae-muted);
-        font-size: 0.85rem;
-    }
-
-    #aether-engine-api .ae-security {
-        display: grid;
-        grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-        gap: 28px;
-        padding: clamp(22px, 4vw, 38px);
-        border-color: rgba(114, 224, 206, 0.32);
-    }
-
-    #aether-engine-api .ae-security h2 {
-        margin-bottom: 10px;
-    }
-
-    #aether-engine-api .ae-security p {
-        margin-bottom: 0;
-        color: var(--ae-muted);
-    }
-
-    #aether-engine-api .ae-security ul {
-        display: grid;
-        gap: 12px;
-        margin: 0;
-        padding-left: 20px;
-        color: var(--ae-muted);
-    }
-
-    #aether-engine-api .ae-security li::marker {
-        color: var(--ae-accent);
-    }
-
-    #aether-engine-api .ae-footer {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 24px 0 8px;
-        border-top: 1px solid var(--ae-line);
-        color: var(--ae-muted);
-        font-size: 0.82rem;
-    }
-
-    @media (max-width: 760px) {
-        #aether-engine-api {
-            padding-right: 18px;
-            padding-left: 18px;
-        }
-
-        #aether-engine-api .ae-nav {
-            align-items: flex-start;
-            flex-direction: column;
-            justify-content: center;
-            gap: 14px;
-            padding: 18px 0;
-        }
-
-        #aether-engine-api .ae-nav-links {
-            gap: 16px;
-        }
-
-        #aether-engine-api .ae-hero {
-            grid-template-columns: 1fr;
-            padding: 54px 0 42px;
-        }
-
-        #aether-engine-api .ae-grid {
-            grid-template-columns: 1fr;
-        }
-
-        #aether-engine-api .ae-endpoints,
-        #aether-engine-api .ae-security {
-            grid-template-columns: 1fr;
-        }
-    }
-
-    @media (max-width: 420px) {
-        #aether-engine-api .ae-endpoint {
-            grid-template-columns: 1fr;
-            gap: 8px;
-        }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        #aether-engine-api *,
-        #aether-engine-api *::before,
-        #aether-engine-api *::after {
-            scroll-behavior: auto !important;
-            transition-duration: 0.01ms !important;
-        }
+    @media (max-width: 860px) {
+        #aether-engine-api .qed-hero-inner, #aether-engine-api .ae-security { grid-template-columns: 1fr; }
     }
 </style>
 
@@ -428,78 +127,113 @@
     <a class="ae-skip" href="#aether-start">Skip to content</a>
     <div class="ae-wrap">
         <header class="ae-nav">
-            <a class="ae-brand" href="#aether-top" aria-label="Aether Engine API home">
+            <a class="ae-brand" href="#aether-top" aria-label="Aether Engine home">
                 <span class="ae-mark" aria-hidden="true">AE</span>
-                <span>AETHER ENGINE <span style="color:var(--ae-accent)">API</span></span>
+                <span>AETHER <span style="color:var(--qed-cyan)">100-YEAR QED</span></span>
             </a>
             <nav class="ae-nav-links" aria-label="Main navigation">
                 <a href="#aether-capabilities">Capabilities</a>
                 <a href="#aether-endpoints">Endpoints</a>
                 <a href="#aether-security">Security</a>
-                <a href="#aether-start">Quick start</a>
+                <a href="#aether-quick-start">Quick start</a>
             </nav>
         </header>
 
         <main id="aether-start">
-            <section class="ae-hero" id="aether-top" aria-labelledby="aether-title">
-                <div>
-                    <p class="ae-eyebrow"><span class="ae-dot" aria-hidden="true"></span>Local-first Python API</p>
-                    <h1 id="aether-title">Clear workflows.<br><span>One engine.</span></h1>
-                    <p class="ae-lede">
-                        Aether Engine API brings tasks, event history, operational
-                        tools, and unified event dispatch behind a documented
-                        Python REST interface.
-                    </p>
-                    <div class="ae-actions">
-                        <a class="ae-button ae-button-primary" href="#aether-quick-start">Run it locally</a>
-                        <a class="ae-button ae-button-secondary" href="#aether-endpoints">Explore endpoints</a>
-                    </div>
-                    <p class="ae-trust-note">
-                        <span class="ae-dot" aria-hidden="true"></span>
-                        <span><strong>Private by default.</strong> The API is a local service; this public page does not provide API access.</span>
-                    </p>
-                </div>
-
-                <aside class="ae-code-card" aria-label="Local quick start">
-                    <div class="ae-code-head">
-                        <span>Start locally</span>
-                        <span>Python 3.11+</span>
-                    </div>
-                    <div class="ae-code-body" id="aether-quick-start">
-                        <pre><code>python -m pip install -e ".[api]"
-aether-server
-
-<span class="ae-code-comment"># Local API docs</span>
-http://127.0.0.1:8000/docs</code></pre>
-                        <p class="ae-code-note">
-                            The server listens on loopback by default. No public
-                            API endpoint is hosted by this website.
+            <section class="qed-hero" id="aether-top" aria-labelledby="aether-title">
+                <div class="qed-wavefield" aria-hidden="true"></div>
+                <div class="qed-stream qed-stream-a" aria-hidden="true"></div>
+                <div class="qed-stream qed-stream-b" aria-hidden="true"></div>
+                <div class="qed-stream qed-stream-c" aria-hidden="true"></div>
+                <div class="qed-hero-inner">
+                    <div>
+                        <p class="ae-eyebrow"><span class="ae-dot" aria-hidden="true"></span>Local-first engine &middot; public evidence view</p>
+                        <h1 id="aether-title">Test. Prove.<br><span>Verify.</span></h1>
+                        <p class="ae-lede">
+                            Aether Engine is a local-first workspace where every claim
+                            carries its verification: physics modules proven against
+                            closed forms, falsifiable AI hypotheses with recorded
+                            evidence, and instruments that say what they do not know.
+                        </p>
+                        <div class="ae-actions">
+                            <a class="ae-button ae-button-primary" href="#aether-capabilities">Explore the engine</a>
+                            <a class="ae-button ae-button-secondary" href="#aether-security">Read the boundaries</a>
+                        </div>
+                        <p class="ae-trust-note">
+                            <span class="ae-dot" aria-hidden="true"></span>
+                            <span><strong>No live private telemetry is published.</strong> Every number on this page is a software self-check from the open repository, not a measurement of you, a device, or an ecosystem.</span>
                         </p>
                     </div>
-                </aside>
+                    <aside class="qed-readout" aria-label="Verified engine readouts">
+                        <div class="qed-readout-row">
+                            <span class="qed-key">State operator (&xi;)</span>
+                            <span class="qed-value">1.001159652176</span>
+                            <span class="qed-sub">Electron g/2, five-loop QED series the engine computes and verifies against measurement</span>
+                        </div>
+                        <div class="qed-readout-row">
+                            <span class="qed-key">Verification residual</span>
+                            <span class="qed-value">&lt; 1&times;10&#8315;&sup1;&sup1;</span>
+                            <span class="qed-sub">|series &minus; measured anomaly|; the ~5&times;10&#8315;&sup1;&sup2; floor is stated excluded physics</span>
+                        </div>
+                        <div class="qed-readout-row qed-gauge">
+                            <div class="qed-ring" aria-hidden="true"><div class="qed-ring-core">PASS<small>SELF-CHECKS</small></div></div>
+                            <div>
+                                <span class="qed-key">Stewardship factor</span>
+                                <span class="qed-sub">Verification-battery pass rate across the engine&rsquo;s
+                                closed-form self-checks at release. Software state only;
+                                not ecosystem, hardware, or certification evidence.</span>
+                            </div>
+                        </div>
+                    </aside>
+                </div>
+                <div class="qed-statline">
+                    <div class="qed-stat"><strong>742 / 729</strong><span>tests passing at last verified release (macOS / Windows)</span></div>
+                    <div class="qed-stat"><strong>16</strong><span>engine capabilities, each verified against a closed form</span></div>
+                    <div class="qed-stat"><strong>2</strong><span>pre-registered falsifiable hypotheses; one supported, one open</span></div>
+                    <div class="qed-stat"><strong>0</strong><span>public private-data endpoints; the engine lives on your machine</span></div>
+                </div>
+                <div class="qed-horizon" aria-label="Project lore horizon">
+                    <span>Prototype Gap (2025)</span><span>Alignment Chasm (c. 2050)</span><span>Integrated Equilibrium (2126)</span>
+                </div>
+                <p class="qed-horizon-note">Illustrative 100-year lore horizon &mdash; a direction of travel, not a forecast.</p>
             </section>
 
             <section class="ae-section" id="aether-capabilities" aria-labelledby="aether-capabilities-title">
                 <div class="ae-section-head">
-                    <p class="ae-eyebrow">Built for local workflows</p>
-                    <h2 id="aether-capabilities-title">A practical API surface</h2>
-                    <p>Use the REST API with the same task and maintenance logic available from the Aether Engine CLI.</p>
+                    <p class="ae-eyebrow">Built for honest workflows</p>
+                    <h2 id="aether-capabilities-title">An engine that shows its work</h2>
+                    <p>The same verified logic is available from the local REST API, the desktop Command Deck, and the CLI.</p>
                 </div>
                 <div class="ae-grid">
                     <article class="ae-card">
-                        <span class="ae-card-index">01 / WORK</span>
-                        <h3>Tasks and event history</h3>
-                        <p>Create and update tasks, record events, and inspect current service status through documented routes.</p>
+                        <span class="ae-card-index">01 / PHYSICS</span>
+                        <h3>Closed-form-verified R&amp;D</h3>
+                        <p>Orbits against Kepler&rsquo;s laws, QED&rsquo;s electron g-factor against measurement, Klein&ndash;Nishina against its exact total &mdash; every result ships with its residual.</p>
                     </article>
                     <article class="ae-card">
-                        <span class="ae-card-index">02 / OPERATE</span>
-                        <h3>Backups and diagnostics</h3>
-                        <p>Run explicit backup, restore, schedule, and health-check operations through the local API.</p>
+                        <span class="ae-card-index">02 / EVIDENCE</span>
+                        <h3>Falsifiable AI hypotheses</h3>
+                        <p>Pre-registered criteria, local models, reproducibility hashes, and findings recorded whether they support or refute. Consciousness claims: none, by design.</p>
                     </article>
                     <article class="ae-card">
-                        <span class="ae-card-index">03 / DISPATCH</span>
-                        <h3>Unified events and SSE</h3>
-                        <p>Persist canonical JSON envelopes, read the current dispatch state, and subscribe to the local event stream.</p>
+                        <span class="ae-card-index">03 / DELIBERATION</span>
+                        <h3>The Round Table</h3>
+                        <p>Equal persona seats, mandatory counterpoints, disclosed uncertainty, and a stewardship charter that guides judgment without granting authority to act.</p>
+                    </article>
+                    <article class="ae-card">
+                        <span class="ae-card-index">04 / OPERATE</span>
+                        <h3>Tasks, backups, diagnostics</h3>
+                        <p>Create and update tasks, record events, run explicit backup, restore, and health-check operations through documented local routes.</p>
+                    </article>
+                    <article class="ae-card">
+                        <span class="ae-card-index">05 / FABRICATE</span>
+                        <h3>Verified software fabrication</h3>
+                        <p>Parametric STL and G-code as pure mathematics &mdash; volumes, areas, and extrusion totals checked against closed forms. No printer connection is ever opened.</p>
+                    </article>
+                    <article class="ae-card">
+                        <span class="ae-card-index">06 / BOUNDED</span>
+                        <h3>Fail-closed autonomy</h3>
+                        <p>Allowlisted capabilities, opt-in archive access, and physical actions gated behind explicit human approval and verified interlocks.</p>
                     </article>
                 </div>
             </section>
@@ -508,40 +242,40 @@ http://127.0.0.1:8000/docs</code></pre>
                 <div class="ae-section-head">
                     <p class="ae-eyebrow">Reference overview</p>
                     <h2 id="aether-endpoints-title">Endpoints at a glance</h2>
-                    <p>Start the API locally to view its generated OpenAPI reference at <code>/docs</code>.</p>
+                    <p>Start the API locally to view its generated OpenAPI reference at <code>/docs</code>. This public page provides no API access.</p>
                 </div>
                 <div class="ae-endpoints">
                     <article class="ae-endpoint">
-                        <span class="ae-method">GET /health</span>
-                        <p>Check whether the local API process responds.</p>
+                        <span class="ae-method">GET /health &middot; /api/v1/status &middot; /api/v1/doctor</span>
+                        <p>Process health, engine status, and local diagnostics.</p>
                     </article>
                     <article class="ae-endpoint">
-                        <span class="ae-method">GET | POST /api/v1/tasks</span>
-                        <p>Use PATCH on a task ID to edit it; completion and reopen actions change task status.</p>
+                        <span class="ae-method">GET | POST /api/v1/tasks &middot; /api/v1/events</span>
+                        <p>Tasks with edit and completion flows; project event history.</p>
                     </article>
                     <article class="ae-endpoint">
-                        <span class="ae-method">GET | POST /api/v1/events</span>
-                        <p>Read and record events in the project history.</p>
+                        <span class="ae-method">POST /api/formulas/qed/g-factor &middot; /qed/compton</span>
+                        <p>Five-loop electron anomaly and Klein&ndash;Nishina scattering, each with a verification block.</p>
                     </article>
                     <article class="ae-endpoint">
-                        <span class="ae-method">GET /api/v1/status | GET /api/v1/doctor</span>
-                        <p>Inspect local engine status and run diagnostics.</p>
+                        <span class="ae-method">POST /api/formulas/physics/&hellip; &middot; /quantum-circuit</span>
+                        <p>Orbits, relativity, heat, interference, Grover &mdash; verified against closed forms.</p>
                     </article>
                     <article class="ae-endpoint">
-                        <span class="ae-method">POST /api/v1/backups | backup schedule</span>
-                        <p>Create backups; manage schedules at <code>/api/v1/backups/schedule</code>.</p>
+                        <span class="ae-method">POST /api/formulas/fabrication/box &middot; /cylinder &middot; /gcode</span>
+                        <p>Watertight STL meshes and perimeter G-code with exact-geometry audits.</p>
                     </article>
                     <article class="ae-endpoint">
-                        <span class="ae-method">GET /api/v1/export | POST /api/v1/restore</span>
-                        <p>Export local records or restore from a validated backup.</p>
+                        <span class="ae-method">POST /api/v1/backups &middot; /api/v1/restore &middot; export</span>
+                        <p>Explicit, validated backup and restore operations.</p>
                     </article>
                     <article class="ae-endpoint">
-                        <span class="ae-method">POST /api/v1/unified/dispatch</span>
-                        <p>Validate and persist a canonical cross-language event envelope.</p>
+                        <span class="ae-method">POST /api/v1/unified/dispatch &middot; state &middot; stream</span>
+                        <p>Canonical event envelopes with replayable server-sent events.</p>
                     </article>
                     <article class="ae-endpoint">
-                        <span class="ae-method">GET /api/v1/unified/state | GET /api/v1/unified/stream</span>
-                        <p>Read a state snapshot or subscribe to replayable server-sent events.</p>
+                        <span class="ae-method">POST /api/round-table/convene</span>
+                        <p>Equal-seat deliberation with conscience checks; decides nothing on its own.</p>
                     </article>
                 </div>
             </section>
@@ -552,20 +286,33 @@ http://127.0.0.1:8000/docs</code></pre>
                         <p class="ae-eyebrow">Security model</p>
                         <h2 id="aether-security-title">Local first. Explicit access.</h2>
                         <p>This site is documentation only. It does not proxy requests, store API tokens, or expose the Aether Engine API to the public internet.</p>
+                        <aside class="ae-code-card" style="margin-top:22px" aria-label="Local quick start">
+                            <div class="ae-code-head"><span id="aether-quick-start">Start locally</span><span>Python 3.11+</span></div>
+                            <div class="ae-code-body">
+                                <pre><code>python -m pip install -e ".[api]"
+aether-server
+
+<span class="ae-code-comment"># Local API docs</span>
+http://127.0.0.1:8000/docs</code></pre>
+                                <p class="ae-code-note">The server listens on loopback by default. No public API endpoint is hosted by this website.</p>
+                            </div>
+                        </aside>
                     </div>
                     <ul>
                         <li>The API binds to loopback by default.</li>
                         <li>Remote server access requires an <code>AETHER_API_TOKEN</code>; loopback clients are trusted.</li>
-                        <li>Never put a shared API token in Wix page code or browser JavaScript.</li>
+                        <li>Never put a shared API token in page code or browser JavaScript.</li>
                         <li>Public multi-user API hosting requires a separate deployment and security review.</li>
+                        <li>Cameras, microphones, and physical actions exist only behind explicit, revocable local consent.</li>
+                        <li>The mission is practiced in the commit history &mdash; every claim on this page is reproducible from the open repository.</li>
                     </ul>
                 </div>
             </section>
         </main>
 
         <footer class="ae-footer">
-            <span>Aether Engine API | aetherengineapi.com.co</span>
-            <span>Local-first developer tools | API access is not hosted here</span>
+            <span>Aether Engine &middot; aetherengineapi.com.co</span>
+            <span>Local-first instruments &middot; wood more precious than gold &middot; API access is not hosted here</span>
         </footer>
     </div>
 </div>
