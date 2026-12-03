@@ -3,7 +3,7 @@
   "name": "aetherengineapi-site",
   "main": "./worker/index.js",
   "compatibility_date": "2026-11-08",
-  "workers_dev": true,
+  "workers_dev": false,
   "assets": {
     "directory": "./website",
     "binding": "ASSETS",
