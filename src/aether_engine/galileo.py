@@ -17,6 +17,7 @@ import sys
 from collections.abc import Sequence
 from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
+from importlib import import_module
 from pathlib import Path
 from threading import Event, Lock, Thread
 from typing import Any, Iterator, Literal
@@ -95,7 +96,7 @@ def synthesize_local_speech(text: str, rate: float, voice: str = "galileo") -> b
             stderr=subprocess.DEVNULL,
             timeout=90,
             check=True,
-            creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0,
         )
     except (OSError, subprocess.SubprocessError) as error:
         LOGGER.warning("Local speech synthesis failed: %s", type(error).__name__)
@@ -768,7 +769,7 @@ def create_app(
         if not audio or len(audio) % 2 or len(audio) > entry.sample_rate * 2 * 15:
             raise HTTPException(422, "Audio must be mono 16-bit PCM, up to 15 seconds.")
         try:
-            import vosk
+            vosk = import_module("vosk")
         except ImportError as error:
             raise HTTPException(503, "Local speech recognition is not installed.") from error
         model_path = Path(
