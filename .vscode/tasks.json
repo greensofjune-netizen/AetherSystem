@@ -3,6 +3,10 @@
 	"tasks": [
 		{
 			"label": "🎵 Spin Aether Jukebox",
+			"runOptions": {
+				"instanceLimit": 1,
+				"instancePolicy": "silent"
+			},
 			"type": "shell",
 			"command": "${command:python.interpreterPath} src/aether_engine/jukebox.py",
 			"problemMatcher": [],
@@ -21,22 +25,693 @@
 		},
 		{
 			"label": "Run Aether Quantum Core",
+			"runOptions": {"instanceLimit": 1, "instancePolicy": "silent"},
 			"type": "shell",
 			"command": "python3",
-			"args": [
-				"aether_quantum_core.py"
-			],
-			"isBackground": true
+			"args": ["aether_quantum_core.py"],
+			"isBackground": true,
+			"problemMatcher": {
+				"owner": "aether-quantum-core",
+				"pattern": {"regexp": "^$"},
+				"background": {
+					"activeOnStart": true,
+					"beginsPattern": "^=== CORE SYSTEM DIAGNOSTICS",
+					"endsPattern": "^Local REST API Listening Network:"
+				}
+			}
 		},
 		{
 			"label": "Run Aether Master Matrix",
+			"runOptions": {"instanceLimit": 1, "instancePolicy": "silent"},
 			"type": "shell",
 			"command": "python3",
+			"args": ["-u", "aether_master_matrix.py"],
+			"isBackground": true,
+			"problemMatcher": {
+				"owner": "aether-master-matrix",
+				"pattern": {"regexp": "^$"},
+				"background": {
+					"activeOnStart": true,
+					"beginsPattern": "^\\[WEB SERVER\\]",
+					"endsPattern": "^\\[WEB SERVER\\] Copernicus interface available at http://"
+				}
+			}
+		},
+		{
+			"type": "shell",
+			"label": "Start Emulators",
+			"command": "docker compose up -d postgres redis azurite",
+			"problemMatcher": [],
+			"runOptions": {"instanceLimit": 1, "instancePolicy": "silent"}
+		},
+		{
+			"type": "shell",
+			"label": "aether-api: pip install",
+			"command": "${workspaceFolder}/.venv/Scripts/python.exe -m pip install -r requirements-debug.txt -r src/aether_api/requirements.txt",
+			"windows": {"command": "${workspaceFolder}/.venv/Scripts/python.exe -m pip install -r requirements-debug.txt -r src/aether_api/requirements.txt"},
+			"linux": {"command": "${workspaceFolder}/.venv/bin/python -m pip install -r requirements-debug.txt -r src/aether_api/requirements.txt"},
+			"osx": {"command": "${workspaceFolder}/.venv/bin/python -m pip install -r requirements-debug.txt -r src/aether_api/requirements.txt"},
+			"options": {"cwd": "${workspaceFolder}"},
+			"problemMatcher": [],
+			"runOptions": {"instanceLimit": 1, "instancePolicy": "silent"}
+		},
+		{
+			"type": "process",
+			"label": "aether-api: python compile",
+			"command": "${workspaceFolder}/.venv/Scripts/python.exe",
+			"windows": {
+				"command": "${workspaceFolder}/.venv/Scripts/python.exe"
+			},
+			"linux": {
+				"command": "${workspaceFolder}/.venv/bin/python"
+			},
+			"osx": {
+				"command": "${workspaceFolder}/.venv/bin/python"
+			},
 			"args": [
-				"-u",
-				"aether_master_matrix.py"
+				"-m",
+				"compileall",
+				"-q",
+				"src/aether_api"
 			],
-			"isBackground": true
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"problemMatcher": [],
+			"dependsOn": [
+				"aether-api: pip install"
+			],
+			"runOptions": {
+				"instanceLimit": 1,
+				"instancePolicy": "silent"
+			}
+		},
+		{
+			"type": "shell",
+			"label": "aether-api: database migration",
+			"command": "docker compose run --rm db-migrate",
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"problemMatcher": [],
+			"runOptions": {
+				"instanceLimit": 1,
+				"instancePolicy": "silent"
+			}
+		},
+		{
+			"type": "process",
+			"label": "aether-api: uvicorn start",
+			"command": "${workspaceFolder}/.venv/Scripts/python.exe",
+			"args": [
+				"-m",
+				"dotenv",
+				"-f",
+				".env",
+				"run",
+				"--",
+				"${workspaceFolder}/.venv/Scripts/python.exe",
+				"-m",
+				"debugpy",
+				"--listen",
+				"127.0.0.1:9092",
+				"-m",
+				"uvicorn",
+				"aether_api.api.live:app",
+				"--host",
+				"127.0.0.1",
+				"--port",
+				"8000"
+			],
+			"windows": {
+				"command": "${workspaceFolder}/.venv/Scripts/python.exe",
+				"args": [
+					"-m",
+					"dotenv",
+					"-f",
+					".env",
+					"run",
+					"--",
+					"${workspaceFolder}/.venv/Scripts/python.exe",
+					"-m",
+					"debugpy",
+					"--listen",
+					"127.0.0.1:9092",
+					"-m",
+					"uvicorn",
+					"aether_api.api.live:app",
+					"--host",
+					"127.0.0.1",
+					"--port",
+					"8000"
+				]
+			},
+			"linux": {
+				"command": "${workspaceFolder}/.venv/bin/python",
+				"args": [
+					"-m",
+					"dotenv",
+					"-f",
+					".env",
+					"run",
+					"--",
+					"${workspaceFolder}/.venv/bin/python",
+					"-m",
+					"debugpy",
+					"--listen",
+					"127.0.0.1:9092",
+					"-m",
+					"uvicorn",
+					"aether_api.api.live:app",
+					"--host",
+					"127.0.0.1",
+					"--port",
+					"8000"
+				]
+			},
+			"osx": {
+				"command": "${workspaceFolder}/.venv/bin/python",
+				"args": [
+					"-m",
+					"dotenv",
+					"-f",
+					".env",
+					"run",
+					"--",
+					"${workspaceFolder}/.venv/bin/python",
+					"-m",
+					"debugpy",
+					"--listen",
+					"127.0.0.1:9092",
+					"-m",
+					"uvicorn",
+					"aether_api.api.live:app",
+					"--host",
+					"127.0.0.1",
+					"--port",
+					"8000"
+				]
+			},
+			"options": {
+				"cwd": "${workspaceFolder}",
+				"env": {
+					"PYTHONPATH": "${workspaceFolder}/src"
+				}
+			},
+			"isBackground": true,
+			"problemMatcher": {
+				"owner": "uvicorn",
+				"pattern": {
+					"regexp": "^$"
+				},
+				"background": {
+					"activeOnStart": true,
+					"beginsPattern": "^INFO:     Started server process",
+					"endsPattern": "^INFO:     Uvicorn running on http://127\\.0\\.0\\.1:8000"
+				}
+			},
+			"dependsOn": [
+				"Start Emulators",
+				"aether-api: database migration",
+				"aether-api: python compile"
+			],
+			"dependsOrder": "sequence",
+			"runOptions": {
+				"instanceLimit": 1,
+				"instancePolicy": "silent"
+			}
+		},
+		{
+			"type": "process",
+			"label": "aether-api: keep online",
+			"command": "${workspaceFolder}/.venv/Scripts/python.exe",
+			"args": [
+				"-m",
+				"dotenv",
+				"-f",
+				".env",
+				"run",
+				"--",
+				"${workspaceFolder}/.venv/Scripts/python.exe",
+				"-m",
+				"aether_api.dev_supervisor"
+			],
+			"linux": {
+				"command": "${workspaceFolder}/.venv/bin/python",
+				"args": [
+					"-m",
+					"dotenv",
+					"-f",
+					".env",
+					"run",
+					"--",
+					"${workspaceFolder}/.venv/bin/python",
+					"-m",
+					"aether_api.dev_supervisor"
+				]
+			},
+			"osx": {
+				"command": "${workspaceFolder}/.venv/bin/python",
+				"args": [
+					"-m",
+					"dotenv",
+					"-f",
+					".env",
+					"run",
+					"--",
+					"${workspaceFolder}/.venv/bin/python",
+					"-m",
+					"aether_api.dev_supervisor"
+				]
+			},
+			"options": {
+				"cwd": "${workspaceFolder}",
+				"env": {
+					"PYTHONPATH": "${workspaceFolder}/src"
+				}
+			},
+			"isBackground": true,
+			"problemMatcher": {
+				"owner": "aether-api-supervisor",
+				"pattern": {
+					"regexp": "^$"
+				},
+				"background": {
+					"activeOnStart": true,
+					"beginsPattern": "^Starting local Aether API on 127\\.0\\.0\\.1:8000\\.$",
+					"endsPattern": "^Starting local Aether API on 127\\.0\\.0\\.1:8000\\.$"
+				}
+			},
+			"runOptions": {
+				"instanceLimit": 1,
+				"instancePolicy": "silent"
+			}
+		},
+		{
+			"type": "shell",
+			"label": "workspace-controller: pip install",
+			"command": "${workspaceFolder}/.venv/Scripts/python.exe -m pip install -r ../../requirements-debug.txt -r requirements.txt",
+			"windows": {
+				"command": "${workspaceFolder}/.venv/Scripts/python.exe -m pip install -r ../../requirements-debug.txt -r requirements.txt"
+			},
+			"linux": {
+				"command": "${workspaceFolder}/.venv/bin/python -m pip install -r ../../requirements-debug.txt -r requirements.txt"
+			},
+			"osx": {
+				"command": "${workspaceFolder}/.venv/bin/python -m pip install -r ../../requirements-debug.txt -r requirements.txt"
+			},
+			"options": {
+				"cwd": "${workspaceFolder}/services/workspace-controller"
+			},
+			"problemMatcher": [],
+			"runOptions": {
+				"instanceLimit": 1,
+				"instancePolicy": "silent"
+			}
+		},
+		{
+			"type": "process",
+			"label": "workspace-controller: python compile",
+			"command": "${workspaceFolder}/.venv/Scripts/python.exe",
+			"windows": {
+				"command": "${workspaceFolder}/.venv/Scripts/python.exe"
+			},
+			"linux": {
+				"command": "${workspaceFolder}/.venv/bin/python"
+			},
+			"osx": {
+				"command": "${workspaceFolder}/.venv/bin/python"
+			},
+			"args": [
+				"-m",
+				"compileall",
+				"-q",
+				"controller"
+			],
+			"options": {
+				"cwd": "${workspaceFolder}/services/workspace-controller"
+			},
+			"problemMatcher": [],
+			"dependsOn": [
+				"workspace-controller: pip install"
+			],
+			"runOptions": {
+				"instanceLimit": 1,
+				"instancePolicy": "silent"
+			}
+		},
+		{
+			"type": "process",
+			"label": "workspace-controller: uvicorn start",
+			"command": "${workspaceFolder}/.venv/Scripts/python.exe",
+			"windows": {
+				"command": "${workspaceFolder}/.venv/Scripts/python.exe"
+			},
+			"linux": {
+				"command": "${workspaceFolder}/.venv/bin/python"
+			},
+			"osx": {
+				"command": "${workspaceFolder}/.venv/bin/python"
+			},
+			"args": [
+				"-m",
+				"debugpy",
+				"--listen",
+				"127.0.0.1:9093",
+				"-m",
+				"uvicorn",
+				"controller.main:app",
+				"--host",
+				"127.0.0.1",
+				"--port",
+				"8001"
+			],
+			"options": {
+				"cwd": "${workspaceFolder}/services/workspace-controller"
+			},
+			"isBackground": true,
+			"problemMatcher": {
+				"owner": "uvicorn",
+				"pattern": {
+					"regexp": "^$"
+				},
+				"background": {
+					"activeOnStart": true,
+					"beginsPattern": "^INFO:     Started server process",
+					"endsPattern": "^INFO:     Uvicorn running on http://127\\.0\\.0\\.1:8001"
+				}
+			},
+			"dependsOn": [
+				"workspace-controller: python compile"
+			],
+			"runOptions": {
+				"instanceLimit": 1,
+				"instancePolicy": "silent"
+			}
+		},
+		{
+			"type": "shell",
+			"label": "pipeline-worker: pip install",
+			"command": "${workspaceFolder}/workers/pipeline-worker/.venv/Scripts/python.exe -m pip install -r ../../requirements-debug.txt -r requirements.txt",
+			"windows": {
+				"command": "${workspaceFolder}/workers/pipeline-worker/.venv/Scripts/python.exe -m pip install -r ../../requirements-debug.txt -r requirements.txt"
+			},
+			"linux": {
+				"command": "${workspaceFolder}/workers/pipeline-worker/.venv/bin/python -m pip install -r ../../requirements-debug.txt -r requirements.txt"
+			},
+			"osx": {
+				"command": "${workspaceFolder}/workers/pipeline-worker/.venv/bin/python -m pip install -r ../../requirements-debug.txt -r requirements.txt"
+			},
+			"options": {
+				"cwd": "${workspaceFolder}/workers/pipeline-worker"
+			},
+			"problemMatcher": [],
+			"runOptions": {
+				"instanceLimit": 1,
+				"instancePolicy": "silent"
+			}
+		},
+		{
+			"type": "process",
+			"label": "pipeline-worker: python compile",
+			"command": "${workspaceFolder}/workers/pipeline-worker/.venv/Scripts/python.exe",
+			"windows": {
+				"command": "${workspaceFolder}/workers/pipeline-worker/.venv/Scripts/python.exe"
+			},
+			"linux": {
+				"command": "${workspaceFolder}/workers/pipeline-worker/.venv/bin/python"
+			},
+			"osx": {
+				"command": "${workspaceFolder}/workers/pipeline-worker/.venv/bin/python"
+			},
+			"args": [
+				"-m",
+				"compileall",
+				"-q",
+				"function_app.py"
+			],
+			"options": {
+				"cwd": "${workspaceFolder}/workers/pipeline-worker"
+			},
+			"problemMatcher": [],
+			"dependsOn": [
+				"pipeline-worker: pip install"
+			],
+			"runOptions": {
+				"instanceLimit": 1,
+				"instancePolicy": "silent"
+			}
+		},
+		{
+			"type": "func",
+			"label": "pipeline-worker: func host start (legacy)",
+			"command": "host start",
+			"options": {
+				"cwd": "${workspaceFolder}/workers/pipeline-worker",
+				"env": {
+					"AETHER_API_INTERNAL_URL": "http://127.0.0.1:8000"
+				}
+			},
+			"isBackground": true,
+			"problemMatcher": "$func-python-watch",
+			"dependsOn": [
+				"Start Emulators",
+				"pipeline-worker: python compile"
+			],
+			"dependsOrder": "sequence",
+			"runOptions": {
+				"instanceLimit": 1,
+				"instancePolicy": "silent"
+			}
+		},
+		{
+			"type": "shell",
+			"label": "aether-web: npm install",
+			"command": "npm install",
+			"options": {
+				"cwd": "${workspaceFolder}/frontend/aether-web"
+			},
+			"problemMatcher": [],
+			"runOptions": {
+				"instanceLimit": 1,
+				"instancePolicy": "silent"
+			}
+		},
+		{
+			"type": "shell",
+			"label": "aether-web: dev",
+			"command": "npm run dev -- --port 5174 --strictPort",
+			"options": {
+				"cwd": "${workspaceFolder}/frontend/aether-web"
+			},
+			"isBackground": true,
+			"problemMatcher": {
+				"owner": "vite",
+				"pattern": {
+					"regexp": "^$"
+				},
+				"background": {
+					"activeOnStart": true,
+					"beginsPattern": "VITE",
+					"endsPattern": "Local:"
+				}
+			},
+			"dependsOn": [
+				"aether-web: npm install"
+			],
+			"runOptions": {
+				"instanceLimit": 1,
+				"instancePolicy": "silent"
+			}
+		},
+		{
+			"type": "shell",
+			"label": "web: npm install",
+			"command": "npm install",
+			"options": {
+				"cwd": "${workspaceFolder}/services/web"
+			},
+			"problemMatcher": [],
+			"runOptions": {
+				"instanceLimit": 1,
+				"instancePolicy": "silent"
+			}
+		},
+		{
+			"type": "shell",
+			"label": "web: dev",
+			"command": "npm run dev -- --port 5173 --strictPort",
+			"options": {
+				"cwd": "${workspaceFolder}/services/web"
+			},
+			"isBackground": true,
+			"problemMatcher": {
+				"owner": "vite",
+				"pattern": {
+					"regexp": "^$"
+				},
+				"background": {
+					"activeOnStart": true,
+					"beginsPattern": "VITE",
+					"endsPattern": "Local:"
+				}
+			},
+			"dependsOn": [
+				"web: npm install"
+			],
+			"runOptions": {
+				"instanceLimit": 1,
+				"instancePolicy": "silent"
+			}
+		},
+		{
+			"type": "shell",
+			"label": "debug-all-services: start",
+			"command": "echo Aether development services are ready",
+			"dependsOn": [
+				"aether-api: uvicorn start",
+				"preview-host: start",
+				"workspace-controller: uvicorn start",
+				"pipeline-worker: func host start",
+				"aether-web: dev",
+				"web: dev"
+			],
+			"dependsOrder": "sequence",
+			"runOptions": {
+				"instanceLimit": 1,
+				"instancePolicy": "silent"
+			}
+		},
+		{
+			"label": "preview-host: start",
+			"type": "process",
+			"windows": {
+				"command": "${workspaceFolder}/.venv/Scripts/python.exe",
+				"args": ["-m", "dotenv", "-f", ".env", "run", "--", "${workspaceFolder}/.venv/Scripts/python.exe", "-m", "uvicorn", "aether_api.preview_host:app", "--host", "127.0.0.1", "--port", "8091"]
+			},
+			"linux": {
+				"command": "${workspaceFolder}/.venv/bin/python",
+				"args": ["-m", "dotenv", "-f", ".env", "run", "--", "${workspaceFolder}/.venv/bin/python", "-m", "uvicorn", "aether_api.preview_host:app", "--host", "127.0.0.1", "--port", "8091"]
+			},
+			"osx": {
+				"command": "${workspaceFolder}/.venv/bin/python",
+				"args": ["-m", "dotenv", "-f", ".env", "run", "--", "${workspaceFolder}/.venv/bin/python", "-m", "uvicorn", "aether_api.preview_host:app", "--host", "127.0.0.1", "--port", "8091"]
+			},
+			"options": {
+				"cwd": "${workspaceFolder}",
+				"env": {"PYTHONPATH": "${workspaceFolder}/src"}
+			},
+			"isBackground": true,
+			"problemMatcher": {
+				"owner": "preview-host",
+				"pattern": {"regexp": "^$"},
+				"background": {
+					"activeOnStart": true,
+					"beginsPattern": "^$",
+					"endsPattern": "Uvicorn running on http://127\\.0\\.0\\.1:8091"
+				}
+			},
+			"runOptions": {
+				"instanceLimit": 1,
+				"instancePolicy": "silent"
+			}
+		},
+		{
+			"label": "validation-runner: start",
+			"type": "process",
+			"windows": {
+				"command": "${workspaceFolder}/.venv/Scripts/python.exe",
+				"args": ["-m", "dotenv", "-f", "${workspaceFolder}/.env.validation-runner", "run", "--", "${workspaceFolder}/.venv/Scripts/python.exe", "-m", "debugpy", "--listen", "127.0.0.1:9090", "-m", "uvicorn", "workers.isolated_validation_runner.app:app", "--host", "127.0.0.1", "--port", "8090"]
+			},
+			"linux": {
+				"command": "${workspaceFolder}/.venv/bin/python",
+				"args": ["-m", "dotenv", "-f", "${workspaceFolder}/.env.validation-runner", "run", "--", "${workspaceFolder}/.venv/bin/python", "-m", "debugpy", "--listen", "127.0.0.1:9090", "-m", "uvicorn", "workers.isolated_validation_runner.app:app", "--host", "127.0.0.1", "--port", "8090"]
+			},
+			"osx": {
+				"command": "${workspaceFolder}/.venv/bin/python",
+				"args": ["-m", "dotenv", "-f", "${workspaceFolder}/.env.validation-runner", "run", "--", "${workspaceFolder}/.venv/bin/python", "-m", "debugpy", "--listen", "127.0.0.1:9090", "-m", "uvicorn", "workers.isolated_validation_runner.app:app", "--host", "127.0.0.1", "--port", "8090"]
+			},
+			"options": {
+				"cwd": "${workspaceFolder}",
+				"env": {
+					"PYTHONPATH": "${workspaceFolder}/src",
+					"AETHER_VALIDATION_RUNNER_ENVIRONMENT": "development",
+					"AETHER_VALIDATION_RUNNER_ALLOW_HTTP": "true",
+					"AETHER_SANDBOX_ROOT": "${workspaceFolder}"
+				}
+			},
+			"isBackground": true,
+			"problemMatcher": {
+				"owner": "validation-runner",
+				"pattern": {"regexp": "^$"},
+				"background": {
+					"activeOnStart": true,
+					"beginsPattern": "^$",
+					"endsPattern": "Uvicorn running on http://127\\.0\\.0\\.1:8090"
+				}
+			},
+			"runOptions": {
+				"instanceLimit": 1,
+				"instancePolicy": "silent"
+			}
+		},
+		{
+			"type": "func",
+			"label": "func: host start",
+			"command": "host start",
+			"runOptions": {
+				"instanceLimit": 1,
+				"instancePolicy": "silent"
+			},
+			"problemMatcher": "$func-python-watch",
+			"isBackground": true,
+			"dependsOn": [
+				"pipeline-worker: python compile",
+				"Start Emulators",
+				"validation-runner: start"
+			],
+			"dependsOrder": "sequence",
+			"options": {
+				"cwd": "${workspaceFolder}/workers/pipeline-worker",
+				"env": {
+					"AETHER_API_INTERNAL_URL": "http://127.0.0.1:8000"
+				}
+			}
+		},
+		{
+			"type": "shell",
+			"label": "pipeline-worker: func host start",
+			"command": "echo Pipeline Worker Functions host is ready",
+			"options": {
+				"cwd": "${workspaceFolder}/workers/pipeline-worker"
+			},
+			"problemMatcher": [],
+			"dependsOn": "func: host start",
+			"runOptions": {
+				"instanceLimit": 1,
+				"instancePolicy": "silent"
+			}
+		},
+		{
+			"label": "pip install (functions)",
+			"type": "shell",
+			"osx": {
+				"command": "${config:azureFunctions.pythonVenv}/bin/python -m pip install -r requirements.txt"
+			},
+			"windows": {
+				"command": "${config:azureFunctions.pythonVenv}\\Scripts\\python -m pip install -r requirements.txt"
+			},
+			"linux": {
+				"command": "${config:azureFunctions.pythonVenv}/bin/python -m pip install -r requirements.txt"
+			},
+			"problemMatcher": [],
+			"runOptions": {
+				"instanceLimit": 1,
+				"instancePolicy": "silent"
+			},
+			"options": {
+				"cwd": "${workspaceFolder}/workers/pipeline-worker"
+			}
 		}
 	]
 }

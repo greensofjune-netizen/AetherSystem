@@ -29,11 +29,13 @@ aether-symbiotic-equilibrium = "aether_engine.symbiotic_equilibrium:main"
 aether-equilibrium-review = "aether_engine.equilibrium_decision:main"
 aether-equilibrium-weights = "equilibrium_peer_review:main"
 aether-food-gcode = "food_matrix_streamer:main"
+aether-vault-key = "aether_engine.vault_key_backup:main"
 
 [project.optional-dependencies]
 dev = ["build>=1.2.2", "httpx>=0.28.1", "mypy>=2.4.1", "numpy>=2.4.6", "pandas>=3.1.1", "pandas-stubs>=3.1.0.261029", "playwright>=1.65.0", "pytest>=9.2.0", "ruff>=0.17.4", "skyfield>=1.55", "types-ephem>=4.2.0.20260724"]
 build = ["pyinstaller>=6.22.3"]
 local-ai = ["llama-cpp-python>=0.3.36"]
+local-speech = ["vosk>=0.3.45,<0.4"]
 api = ["ephem>=4.2.1", "fastapi>=0.162.5", "pandas>=3.1.1", "pydantic>=2.14.3", "skyfield>=1.55", "uvicorn>=0.54.0"]
 calculator-api = ["fastapi>=0.162.5", "numpy>=2.4.6", "pydantic>=2.14.3", "uvicorn>=0.54.0"]
 behavioral-demo = ["torch>=2.15.0"]
@@ -41,7 +43,7 @@ command-center = ["numpy>=2.4.6", "pandas>=3.1.1", "skyfield>=1.55"]
 ollama = ["ollama>=0.6.3"]
 spin-network = ["numpy>=2.4.6"]
 spin-network-visualization = ["numpy>=2.4.6", "matplotlib>=3.11.2"]
-secure-vault = ["cryptography>=50.0.2"]
+secure-vault = ["cryptography>=50.0.2", "keyring>=25.6.0"]
 desktop = ["ephem>=4.2.1", "fastapi>=0.162.5", "numpy>=2.4.6", "pandas>=3.1.1", "pydantic>=2.14.3", "pywebview>=6.2.1", "skyfield>=1.55", "uvicorn>=0.54.0"]
 
 [tool.setuptools]
@@ -58,7 +60,7 @@ package-dir = {"" = ".", "aether_engine" = "src/aether_engine"}
 
 [tool.setuptools.packages.find]
 where = ["src", "."]
-include = ["aether_engine*", "automator"]
+include = ["aether_engine*", "aether_api*", "automator"]
 
 [tool.setuptools.package-data]
 aether_engine = ["galileo_assets/*", "galileo_voice.swift", "world_languages_full.json"]

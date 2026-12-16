@@ -2,7 +2,7 @@ import pytest
 
 pytest.importorskip("cryptography.fernet")
 
-from cryptography.fernet import InvalidToken
+from cryptography.fernet import Fernet, InvalidToken
 
 from aether_engine.secure_vault import JesterShieldVault
 
@@ -41,3 +41,35 @@ def test_vault_rejects_payload_encrypted_with_another_key():
 
     with pytest.raises(InvalidToken):
         second_vault.access_vault(encrypted, "shared-token")
+
+
+def test_vault_restores_payload_with_environment_key(monkeypatch):
+    key = Fernet.generate_key()
+    monkeypatch.setenv("AETHER_JESTER_VAULT_KEY", key.decode("ascii"))
+    first_instance = JesterShieldVault.from_environment("shared-token")
+    encrypted = first_instance.secure_data("persistent payload")
+
+    restored_instance = JesterShieldVault.from_environment("shared-token")
+
+    assert (
+        restored_instance.access_vault(encrypted, "shared-token")
+        == "persistent payload"
+    )
+
+
+def test_vault_environment_constructor_requires_key(monkeypatch):
+    monkeypatch.delenv("AETHER_JESTER_VAULT_KEY", raising=False)
+
+    with pytest.raises(ValueError, match="AETHER_JESTER_VAULT_KEY"):
+        JesterShieldVault.from_environment("shared-token")
+
+
+def test_vault_environment_constructor_loads_access_token(monkeypatch):
+    key = Fernet.generate_key()
+    monkeypatch.setenv("AETHER_JESTER_VAULT_KEY", key.decode("ascii"))
+    monkeypatch.setenv("AETHER_JESTER_VAULT_ACCESS_TOKEN", "configured-token")
+
+    vault = JesterShieldVault.from_environment()
+    encrypted = vault.secure_data("environment payload")
+
+    assert vault.access_vault(encrypted, "configured-token") == "environment payload"

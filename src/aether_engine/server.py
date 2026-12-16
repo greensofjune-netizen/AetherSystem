@@ -37,9 +37,9 @@ from .astrology import NatalChartRequest, calculate_natal_chart
 from .astronomy_engine import get_astronomy_engine
 from .backups import DEFAULT_BACKUP_RETENTION, write_backup
 from .database import AetherStore, Event, TaskConflictError
-from .engine_core import EngineOrchestrator
 from .engine_doctor import AetherEngineDoctor
 from .engine_runtime import EngineConfig, EngineNotReadyError, EngineRuntime
+from .formula_routes import engine_research_router, formula_engine, physics_router
 from .historian import CoPilotHistorian
 from .inference_scheduler import (
     InferenceCapacityError,
@@ -61,6 +61,7 @@ from .model_providers import (
 from .multimodal import ImageAttachment, validate_image_batch
 from .propulsion_matrix import KineticPropulsionArchive
 from .request_telemetry import install_request_telemetry
+from .salience import assess_salience
 from .scheduler import (
     SchedulerError,
     backup_schedule_status,
@@ -157,7 +158,7 @@ app.add_middleware(
 engine = LocalAirGappedEngine()
 engine_config = EngineConfig.from_environment()
 engine_runtime = EngineRuntime(
-    EngineOrchestrator(),
+    formula_engine,
     providers={
         "local": LocalEngineProvider(lambda: engine),
         "ollama": OllamaProvider(
@@ -169,6 +170,8 @@ engine_runtime = EngineRuntime(
 )
 engine_runtime.start()
 app.state.engine_runtime = engine_runtime
+app.include_router(physics_router)
+app.include_router(engine_research_router)
 app.router.add_event_handler("shutdown", engine_runtime.stop)
 dispatch_rate_lock = Lock()
 unified_dispatch_lock = asyncio.Lock()
@@ -339,10 +342,12 @@ def _record_unified_dispatch_event(envelope: dict[str, Any]) -> Event:
 
 
 def _dispatch_event_record(event: Event) -> dict[str, Any]:
+    envelope = json.loads(event.message)
     return {
         "event_id": event.id,
         "created_at": event.created_at,
-        "envelope": json.loads(event.message),
+        "envelope": envelope,
+        "attention": assess_salience(envelope),
     }
 
 
@@ -776,6 +781,32 @@ async def unified_dispatch_state() -> dict[str, Any]:
     if latest is not None:
         state["unified_dispatch"] = latest
     return {"state": state, "last_dispatch": latest}
+
+
+@app.get("/api/v1/unified/attention")
+async def unified_attention_queue(
+    minimum_level: Literal["low", "normal", "high"] = Query("high"),
+) -> dict[str, Any]:
+    """Filter recent dispatches for attention without changing the event log."""
+    level_scores = {"low": 0, "normal": 40, "high": 75}
+    minimum_score = level_scores[minimum_level]
+    events = await asyncio.to_thread(_list_unified_dispatch_events)
+    candidates = [
+        _dispatch_event_record(event)
+        for event in events
+    ]
+    queued = [
+        record
+        for record in candidates
+        if record["attention"]["score"] >= minimum_score
+    ]
+    return {
+        "minimum_level": minimum_level,
+        "count": len(queued),
+        "events": queued,
+        "actions_taken": False,
+        "event_log_modified": False,
+    }
 
 
 @app.get("/api/v1/unified/stream")

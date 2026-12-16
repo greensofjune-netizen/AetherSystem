@@ -72,6 +72,10 @@ def test_engine_config_reads_explicit_resource_limits(monkeypatch):
     )
 
 
+def test_model_request_timeout_defaults_to_three_minutes():
+    assert EngineConfig().model_request_timeout_seconds == 180
+
+
 def test_engine_config_rejects_invalid_resource_limits(monkeypatch):
     monkeypatch.setenv("AETHER_MAX_CONCURRENT_INFERENCES", "not-an-int")
     with pytest.raises(ValueError, match="must be an integer"):

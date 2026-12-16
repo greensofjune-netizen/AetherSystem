@@ -153,6 +153,19 @@ def simulate_projectile(
     analytic_time = 2 * speed * sin(angle) / gravity
     analytic_range = speed * speed * sin(2 * angle) / gravity
     analytic_apex = (speed * sin(angle)) ** 2 / (2 * gravity)
+    horizontal_velocity = speed * cos(angle)
+    initial_vertical_velocity = speed * sin(angle)
+    sample_count = 41
+    trajectory = []
+    for sample_index in range(sample_count):
+        sample_time = analytic_time * sample_index / (sample_count - 1)
+        trajectory.append({
+            "time_s": sample_time,
+            "x_m": analytic_range if sample_index == sample_count - 1 else horizontal_velocity * sample_time,
+            "y_m": 0.0 if sample_index == sample_count - 1 else initial_vertical_velocity * sample_time - gravity * sample_time**2 / 2,
+            "velocity_x_mps": horizontal_velocity,
+            "velocity_y_mps": initial_vertical_velocity - gravity * sample_time,
+        })
 
     # Constant acceleration: velocity-Verlet reproduces the parabola here.
     dt = analytic_time / steps
@@ -177,11 +190,77 @@ def simulate_projectile(
         "range_m": analytic_range,
         "apex_height_m": analytic_apex,
         "integration_steps": steps,
+        "schematic": {
+            "coordinate_system": {"origin": "launch point", "x_axis": "horizontal", "y_axis": "upward"},
+            "assumptions": ["constant gravity", "no air resistance", "level launch and landing"],
+            "launch_velocity_mps": {"x": horizontal_velocity, "y": initial_vertical_velocity},
+            "gravity_vector_mps2": {"x": 0.0, "y": -gravity},
+            "trajectory": trajectory,
+        },
         "verification": {
             "analytic_reference": "Drag-free projectile closed-form solution",
             "range_error_fraction": range_error,
             "apex_error_fraction": apex_error,
             "passed": range_error < 1e-6 and apex_error < 1e-3,
+        },
+        "note": SIMULATION_NOTE,
+    }
+
+
+def simulate_pendulum(
+    length_m: float,
+    initial_angle_deg: float,
+    *,
+    gravity_mps2: float = STANDARD_GRAVITY,
+    steps: int = 2_000,
+) -> dict[str, object]:
+    """Verify a small-angle, undamped pendulum against harmonic motion."""
+    length = _require_range("length_m", length_m, 0.1, 100.0)
+    angle_deg = _require_range("initial_angle_deg", initial_angle_deg, 0.1, 15.0)
+    gravity = _require_range("gravity_mps2", gravity_mps2, 1e-3, 1_000.0)
+    steps = _require_steps("steps", steps)
+
+    initial_angle = radians(angle_deg)
+    frequency = sqrt(gravity / length)
+    period = 2 * pi / frequency
+    time_step = period / steps
+    angle = initial_angle
+    angular_velocity = 0.0
+    initial_energy = (frequency * initial_angle) ** 2 / 2
+    maximum_energy_drift = 0.0
+
+    for _ in range(steps):
+        angle_first = angular_velocity
+        velocity_first = -(frequency**2) * angle
+        angle_second = angular_velocity + velocity_first * time_step / 2
+        velocity_second = -(frequency**2) * (angle + angle_first * time_step / 2)
+        angle_third = angular_velocity + velocity_second * time_step / 2
+        velocity_third = -(frequency**2) * (angle + angle_second * time_step / 2)
+        angle_fourth = angular_velocity + velocity_third * time_step
+        velocity_fourth = -(frequency**2) * (angle + angle_third * time_step)
+        angle += time_step * (angle_first + 2 * angle_second + 2 * angle_third + angle_fourth) / 6
+        angular_velocity += time_step * (velocity_first + 2 * velocity_second + 2 * velocity_third + velocity_fourth) / 6
+        energy = (angular_velocity**2 + (frequency * angle) ** 2) / 2
+        maximum_energy_drift = max(maximum_energy_drift, abs(energy - initial_energy) / initial_energy)
+
+    closure_error = sqrt(
+        ((angle - initial_angle) / initial_angle) ** 2
+        + (angular_velocity / (initial_angle * frequency)) ** 2
+    )
+    return {
+        "length_m": length,
+        "initial_angle_deg": angle_deg,
+        "gravity_mps2": gravity,
+        "period_s": period,
+        "angular_frequency_rad_s": frequency,
+        "max_angular_speed_rad_s": initial_angle * frequency,
+        "integration_steps": steps,
+        "assumptions": ["small-angle approximation", "constant gravity", "no damping"],
+        "verification": {
+            "analytic_reference": "Linear harmonic pendulum solution",
+            "cycle_closure_error_fraction": closure_error,
+            "energy_drift_fraction": maximum_energy_drift,
+            "passed": closure_error < 1e-6 and maximum_energy_drift < 1e-6,
         },
         "note": SIMULATION_NOTE,
     }

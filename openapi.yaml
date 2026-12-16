@@ -1,0 +1,41 @@
+openapi: 3.1.0
+info:
+  title: Aether System API
+  version: 1.0.0
+paths:
+  /api/health:
+    get:
+      responses:
+        '200':
+          description: Healthy
+        '503':
+          description: Dependency unavailable
+  /api/auth/login:
+    post:
+      responses:
+        '429':
+          description: Authentication rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds until another attempt may be accepted
+              schema:
+                type: integer
+  /api/auth/register:
+    post:
+      responses:
+        '429':
+          description: Authentication rate limit exceeded
+          headers:
+            Retry-After:
+              description: Seconds until another attempt may be accepted
+              schema:
+                type: integer
+  /api/workspaces:
+    post:
+      responses:
+        '201':
+          description: Workspace created
+        '422':
+          description: Invalid request
+        '429':
+          description: Quota exceeded

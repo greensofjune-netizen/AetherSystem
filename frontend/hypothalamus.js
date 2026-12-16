@@ -46,9 +46,24 @@
             this.toggle = this.querySelector(".hypothalamus-motion-toggle");
             this.visual = this.querySelector(".hypothalamus-visual");
             this.userOverrodeMotion = false;
+            this.motionChangeHandler = (event) => {
+                const active = event.detail?.active;
+                if (typeof active !== "boolean") {
+                    return;
+                }
+                if (event.detail.userInitiated) {
+                    this.userOverrodeMotion = true;
+                }
+                this.setMotion(active);
+            };
+            window.addEventListener("aether-motion-change", this.motionChangeHandler);
             this.toggle.addEventListener("click", () => {
                 this.userOverrodeMotion = true;
-                this.setMotion(this.visual.dataset.motion !== "true");
+                const active = this.visual.dataset.motion !== "true";
+                this.setMotion(active);
+                window.dispatchEvent(new CustomEvent("aether-motion-request", {
+                    detail: { active },
+                }));
             });
             reducedMotion.addEventListener("change", (event) => {
                 if (!this.userOverrodeMotion) {

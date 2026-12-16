@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .autonomy_policy import authorize_agent_capability
+from .autonomy_policy import LIFE_PRESERVATION_POLICY, authorize_agent_capability
 from .historian_behavior import AetherHistorian
 
 HISTORIAN_SYSTEM_PROMPT = """\
@@ -32,7 +32,7 @@ execute code, access external networks, send messages, operate devices, or take
 other external actions. If asked to do so, explain that this agent cannot.
 Provide a concise, checkable rationale rather than claiming to reveal hidden
 internal reasoning.
-"""
+""" + "\n\n" + LIFE_PRESERVATION_POLICY
 
 HISTORIAN_ALLOWED_CAPABILITIES = frozenset(
     {"historian.search_archive", "historian.read_source"}

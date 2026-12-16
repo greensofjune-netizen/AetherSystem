@@ -145,29 +145,69 @@
   window.addEventListener("galileo-ears-stop", () => stopEars());
   window.addEventListener("pagehide", () => stopEars());
 
-  // --- Round Table: four equal seats deliberate; nothing is executed. ---
+  // --- Round Table: twelve equal seats deliberate; nothing is executed. ---
   const tableForm = $("round-table-form");
   const tableStatus = $("round-table-status");
   const tableSummary = $("round-table-summary");
   const tableSeats = $("round-table-seats");
   const convene = $("round-table-convene");
+  const tableQuestion = $("round-table-question");
+  const openAgenda = $("round-table-open-agenda");
+  const balancedMode = $("round-table-balanced");
 
-  function seatBlock(seat) {
+  function syncAgendaMode() {
+    tableQuestion.required = !openAgenda.checked;
+    tableQuestion.setAttribute(
+      "aria-label",
+      openAgenda.checked ? "Optional context for seat topic nominations" : "Question for the table",
+    );
+  }
+
+  openAgenda.addEventListener("change", syncAgendaMode);
+  syncAgendaMode();
+
+  function seatBlock(seat, balanced) {
     const block = document.createElement("article");
     block.className = "round-table-seat";
     const title = document.createElement("h4");
-    title.textContent = `${seat.name} — ${seat.conscience.honest ? "honest seat" : "incomplete seat"}`;
+    const status = balanced
+      ? seat.balanced_review.complete
+        ? "all sections present"
+        : "sections missing"
+      : seat.conscience.honest
+        ? "honest seat"
+        : "incomplete seat";
+    title.textContent = `${seat.name} — ${status}`;
     block.append(title);
-    for (const [label, text] of [
-      ["Position", seat.position],
-      ["Counterpoint", seat.counterpoint],
-      ["Uncertainty", seat.uncertainty],
-    ]) {
+    const sections = balanced
+      ? [
+          ["Proposition", seat.proposition],
+          ["Strongest case for", seat.for_case],
+          ["Supporting evidence", seat.for_evidence],
+          ["Uncertainty for", seat.for_uncertainty],
+          ["Strongest case against", seat.against_case],
+          ["Opposing evidence", seat.against_evidence],
+          ["Uncertainty against", seat.against_uncertainty],
+          ["Assessment", seat.assessment],
+          ["What would change this view", seat.what_would_change],
+        ]
+      : [
+          ["Position", seat.position],
+          ["Counterpoint", seat.counterpoint],
+          ["Uncertainty", seat.uncertainty],
+        ];
+    if (seat.topic) sections.unshift(["Topic nomination", seat.topic]);
+    for (const [label, text] of sections) {
       const line = document.createElement("p");
       const strong = document.createElement("strong");
       strong.textContent = `${label}: `;
       line.append(strong, document.createTextNode(text || "(not provided)"));
       block.append(line);
+    }
+    if (balanced && seat.balanced_review.missing_sections.length) {
+      const missing = document.createElement("p");
+      missing.textContent = `Missing sections: ${seat.balanced_review.missing_sections.join(", ")}.`;
+      block.append(missing);
     }
     return block;
   }
@@ -175,7 +215,7 @@
   tableForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     convene.disabled = true;
-    tableStatus.textContent = "The table is deliberating — four independent seats…";
+    tableStatus.textContent = "The table is deliberating — twelve equal seats…";
     tableSummary.textContent = "";
     tableSeats.replaceChildren();
     try {
@@ -184,22 +224,31 @@
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          question: $("round-table-question").value,
+          question: tableQuestion.value,
           model: $("round-table-model").value.trim(),
+          open_agenda: openAgenda.checked,
+          balanced: balancedMode.checked,
         }),
       });
       const report = await response.json();
       if (!response.ok) {
         throw new Error(report.detail || `The table could not convene (${response.status}).`);
       }
-      tableSeats.replaceChildren(...report.seats.map(seatBlock));
+      tableSeats.replaceChildren(
+        ...report.seats.map((seat) => seatBlock(seat, report.balanced)),
+      );
+      const reviewStatus = report.balanced
+        ? report.all_seats_balanced
+          ? "All seats supplied every required section; evidence and fairness still need human review."
+          : "Some seats omitted required sections; inspect the missing parts below."
+        : report.all_seats_honest
+          ? "All seats offered counterpoints and disclosed uncertainty."
+          : "Some seats were incomplete; read them with care.";
       tableSummary.textContent =
         (report.shared_themes.length
           ? `Shared themes across seats: ${report.shared_themes.join(", ")}. `
           : "No lexical themes shared by three or more seats. ") +
-        (report.all_seats_honest
-          ? "All seats offered counterpoints and disclosed uncertainty."
-          : "Some seats were incomplete; read them with care.");
+        reviewStatus;
       tableStatus.textContent =
         "Deliberation recorded. Themes are a lexical measure, not semantic proof; the table decides nothing.";
     } catch (error) {

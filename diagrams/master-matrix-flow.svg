@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1080" viewBox="0 0 1280 1080">
+  <rect width="1280" height="1080" fill="#0b1020"/>
+  <text x="640" y="68" fill="#f8fafc" font-family="Arial, sans-serif" font-size="34" font-weight="700" text-anchor="middle">Aether Master Matrix - Build and Launch Flow</text>
+  <text x="640" y="101" fill="#94a3b8" font-family="Arial, sans-serif" font-size="18" text-anchor="middle">Decision points, failure exits, packaged output, and runtime lifecycle</text>
+
+  <defs>
+    <marker id="arrow2" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#38bdf8"/>
+    </marker>
+  </defs>
+
+  <!-- Build flow -->
+  <rect x="40" y="135" width="1200" height="590" rx="18" fill="#111827" stroke="#334155" stroke-width="2"/>
+  <text x="70" y="175" fill="#7dd3fc" font-family="Arial, sans-serif" font-size="20" font-weight="700">BUILD FLOW</text>
+
+  <rect x="530" y="205" width="220" height="66" rx="33" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+  <text x="640" y="245" fill="#f8fafc" font-family="Arial, sans-serif" font-size="18" text-anchor="middle" font-weight="700">Start build script</text>
+
+  <polygon points="640,310 790,370 640,430 490,370" fill="#713f12" stroke="#facc15" stroke-width="2"/>
+  <text x="640" y="365" fill="#fef3c7" font-family="Arial, sans-serif" font-size="17" text-anchor="middle" font-weight="700">Running on macOS?</text>
+
+  <rect x="920" y="338" width="220" height="64" rx="12" fill="#7f1d1d" stroke="#f87171" stroke-width="2"/>
+  <text x="1030" y="366" fill="#fee2e2" font-family="Arial, sans-serif" font-size="16" text-anchor="middle" font-weight="700">Exit 1</text>
+  <text x="1030" y="390" fill="#fecaca" font-family="Arial, sans-serif" font-size="14" text-anchor="middle">"This app must be built on macOS"</text>
+
+  <polygon points="640,470 790,530 640,590 490,530" fill="#713f12" stroke="#facc15" stroke-width="2"/>
+  <text x="640" y="525" fill="#fef3c7" font-family="Arial, sans-serif" font-size="17" text-anchor="middle" font-weight="700">App already exists?</text>
+
+  <rect x="920" y="498" width="220" height="64" rx="12" fill="#7f1d1d" stroke="#f87171" stroke-width="2"/>
+  <text x="1030" y="526" fill="#fee2e2" font-family="Arial, sans-serif" font-size="16" text-anchor="middle" font-weight="700">Exit 1</text>
+  <text x="1030" y="550" fill="#fecaca" font-family="Arial, sans-serif" font-size="14" text-anchor="middle">Refuse to overwrite</text>
+
+  <rect x="530" y="630" width="220" height="66" rx="12" fill="#14532d" stroke="#4ade80" stroke-width="2"/>
+  <text x="640" y="658" fill="#dcfce7" font-family="Arial, sans-serif" font-size="16" text-anchor="middle" font-weight="700">Create temp build workspace</text>
+  <text x="640" y="681" fill="#bbf7d0" font-family="Arial, sans-serif" font-size="14" text-anchor="middle">Generate launcher</text>
+
+  <line x1="640" y1="271" x2="640" y2="300" stroke="#38bdf8" stroke-width="4" marker-end="url(#arrow2)"/>
+  <line x1="790" y1="370" x2="910" y2="370" stroke="#38bdf8" stroke-width="4" marker-end="url(#arrow2)"/>
+  <text x="848" y="358" fill="#f8fafc" font-family="Arial, sans-serif" font-size="14" text-anchor="middle">NO</text>
+  <line x1="640" y1="430" x2="640" y2="460" stroke="#38bdf8" stroke-width="4" marker-end="url(#arrow2)"/>
+  <text x="668" y="450" fill="#f8fafc" font-family="Arial, sans-serif" font-size="14">YES</text>
+  <line x1="790" y1="530" x2="910" y2="530" stroke="#38bdf8" stroke-width="4" marker-end="url(#arrow2)"/>
+  <text x="848" y="518" fill="#f8fafc" font-family="Arial, sans-serif" font-size="14" text-anchor="middle">YES</text>
+  <line x1="640" y1="590" x2="640" y2="620" stroke="#38bdf8" stroke-width="4" marker-end="url(#arrow2)"/>
+  <text x="668" y="612" fill="#f8fafc" font-family="Arial, sans-serif" font-size="14">NO</text>
+
+  <!-- Narrow build steps -->
+  <rect x="70" y="410" width="260" height="68" rx="12" fill="#172554" stroke="#60a5fa" stroke-width="2"/>
+  <text x="200" y="439" fill="#e2e8f0" font-family="Arial, sans-serif" font-size="16" text-anchor="middle" font-weight="700">PyInstaller package</text>
+  <text x="200" y="463" fill="#bfdbfe" font-family="Arial, sans-serif" font-size="14" text-anchor="middle">Bundle Python, frontend, assets</text>
+
+  <rect x="70" y="510" width="260" height="68" rx="12" fill="#713f12" stroke="#facc15" stroke-width="2"/>
+  <text x="200" y="539" fill="#fef3c7" font-family="Arial, sans-serif" font-size="16" text-anchor="middle" font-weight="700">Update app metadata</text>
+  <text x="200" y="563" fill="#fde68a" font-family="Arial, sans-serif" font-size="14" text-anchor="middle">Version + privacy descriptions</text>
+
+  <rect x="70" y="610" width="260" height="68" rx="12" fill="#831843" stroke="#f472b6" stroke-width="2"/>
+  <text x="200" y="639" fill="#fce7f3" font-family="Arial, sans-serif" font-size="16" text-anchor="middle" font-weight="700">Ad-hoc codesign</text>
+  <text x="200" y="663" fill="#fbcfe8" font-family="Arial, sans-serif" font-size="14" text-anchor="middle">Copy, then verify deep and strict</text>
+
+  <line x1="530" y1="663" x2="340" y2="444" stroke="#38bdf8" stroke-width="4" marker-end="url(#arrow2)"/>
+  <line x1="200" y1="478" x2="200" y2="500" stroke="#38bdf8" stroke-width="4" marker-end="url(#arrow2)"/>
+  <line x1="200" y1="578" x2="200" y2="600" stroke="#38bdf8" stroke-width="4" marker-end="url(#arrow2)"/>
+
+  <!-- Runtime flow -->
+  <rect x="40" y="760" width="1200" height="270" rx="18" fill="#111827" stroke="#334155" stroke-width="2"/>
+  <text x="70" y="800" fill="#86efac" font-family="Arial, sans-serif" font-size="20" font-weight="700">LAUNCH FLOW</text>
+
+  <rect x="70" y="850" width="230" height="78" rx="12" fill="#312e81" stroke="#818cf8" stroke-width="2"/>
+  <text x="185" y="882" fill="#eef2ff" font-family="Arial, sans-serif" font-size="16" text-anchor="middle" font-weight="700">Launch .app</text>
+  <text x="185" y="906" fill="#c7d2fe" font-family="Arial, sans-serif" font-size="14" text-anchor="middle">master_entry -> master_desktop</text>
+
+  <rect x="355" y="850" width="230" height="78" rx="12" fill="#172554" stroke="#60a5fa" stroke-width="2"/>
+  <text x="470" y="882" fill="#e2e8f0" font-family="Arial, sans-serif" font-size="16" text-anchor="middle" font-weight="700">Prepare local state</text>
+  <text x="470" y="906" fill="#bfdbfe" font-family="Arial, sans-serif" font-size="14" text-anchor="middle">Directories, environment, log</text>
+
+  <polygon points="675,845 805,889 675,933 545,889" fill="#713f12" stroke="#facc15" stroke-width="2"/>
+  <text x="675" y="884" fill="#fef3c7" font-family="Arial, sans-serif" font-size="15" text-anchor="middle" font-weight="700">Smoke test?</text>
+
+  <rect x="855" y="850" width="160" height="78" rx="12" fill="#0f766e" stroke="#2dd4bf" stroke-width="2"/>
+  <text x="935" y="882" fill="#ccfbf1" font-family="Arial, sans-serif" font-size="16" text-anchor="middle" font-weight="700">Normal launch</text>
+  <text x="935" y="906" fill="#99f6e4" font-family="Arial, sans-serif" font-size="14" text-anchor="middle">Create native window</text>
+
+  <rect x="855" y="950" width="160" height="60" rx="12" fill="#14532d" stroke="#4ade80" stroke-width="2"/>
+  <text x="935" y="978" fill="#dcfce7" font-family="Arial, sans-serif" font-size="15" text-anchor="middle" font-weight="700">Smoke mode</text>
+  <text x="935" y="1001" fill="#bbf7d0" font-family="Arial, sans-serif" font-size="13" text-anchor="middle">Check routes, stop</text>
+
+  <rect x="1065" y="850" width="135" height="78" rx="12" fill="#581c87" stroke="#c084fc" stroke-width="2"/>
+  <text x="1132" y="882" fill="#faf5ff" font-family="Arial, sans-serif" font-size="16" text-anchor="middle" font-weight="700">Runtime end</text>
+  <text x="1132" y="906" fill="#e9d5ff" font-family="Arial, sans-serif" font-size="14" text-anchor="middle">Shutdown server</text>
+
+  <line x1="300" y1="889" x2="345" y2="889" stroke="#38bdf8" stroke-width="4" marker-end="url(#arrow2)"/>
+  <line x1="585" y1="889" x2="545" y2="889" stroke="#38bdf8" stroke-width="4" marker-end="url(#arrow2)"/>
+  <line x1="805" y1="889" x2="845" y2="889" stroke="#38bdf8" stroke-width="4" marker-end="url(#arrow2)"/>
+  <text x="827" y="876" fill="#f8fafc" font-family="Arial, sans-serif" font-size="13" text-anchor="middle">NO</text>
+  <line x1="675" y1="933" x2="675" y2="980" stroke="#38bdf8" stroke-width="4"/>
+  <line x1="675" y1="980" x2="845" y2="980" stroke="#38bdf8" stroke-width="4" marker-end="url(#arrow2)"/>
+  <text x="705" y="970" fill="#f8fafc" font-family="Arial, sans-serif" font-size="13">YES</text>
+  <line x1="1015" y1="889" x2="1055" y2="889" stroke="#38bdf8" stroke-width="4" marker-end="url(#arrow2)"/>
+  <line x1="1015" y1="980" x2="1132" y2="980" stroke="#38bdf8" stroke-width="4"/>
+  <line x1="1132" y1="980" x2="1132" y2="938" stroke="#38bdf8" stroke-width="4" marker-end="url(#arrow2)"/>
+</svg>

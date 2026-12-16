@@ -47,7 +47,7 @@ class EngineConfig:
     max_concurrent_inferences: int = 1
     max_queued_inferences: int = 2
     inference_queue_timeout_seconds: float = 15
-    model_request_timeout_seconds: float = 120
+    model_request_timeout_seconds: float = 180
     model_preload_timeout_seconds: float = 300
     max_output_tokens: int = 2048
     max_context_chars: int = 240_000
@@ -99,7 +99,7 @@ class EngineConfig:
                 "AETHER_INFERENCE_QUEUE_TIMEOUT_SECONDS", 15
             ),
             model_request_timeout_seconds=_environment_float(
-                "AETHER_MODEL_REQUEST_TIMEOUT_SECONDS", 120
+                "AETHER_MODEL_REQUEST_TIMEOUT_SECONDS", 180
             ),
             model_preload_timeout_seconds=_environment_float(
                 "AETHER_MODEL_PRELOAD_TIMEOUT_SECONDS", 300

@@ -40,6 +40,24 @@ def test_prototype_loads_policy_and_has_no_capabilities():
     assert "Do not claim feelings" in system
 
 
+def test_prototype_prompt_guides_concise_user_directed_responses():
+    prototype = EmpathyAdaptivePrototype(RecordingResponder())
+
+    assert "do not print these labels or a checklist" in prototype.system_prompt
+    assert "Reply directly to the user in natural, conversational language" in prototype.system_prompt
+    assert "Do not assume the user has declined advice" in prototype.system_prompt
+    assert "consider alternative interpretations" in prototype.system_prompt
+    assert "Hypotheticals do not establish causal facts" in prototype.system_prompt
+    assert "Preserve the user's freedom to choose" in prototype.system_prompt
+    assert "allow at most two recalibration attempts" in prototype.system_prompt
+    assert "Mark work complete only when every acceptance condition is verified" in prototype.system_prompt
+    assert "Life-preservation invariant" in prototype.system_prompt
+    assert "willful, cruel, reckless, exploitative" in prototype.system_prompt
+    assert "No retaliation, punishment, weaponization" in prototype.system_prompt
+    assert "Capability presentation contract" in prototype.system_prompt
+    assert "Never describe a reset as harmless or reversible" in prototype.system_prompt
+
+
 def test_prototype_includes_prior_response_and_new_evidence_for_adaptation():
     responder = RecordingResponder("The revised answer.")
     prototype = EmpathyAdaptivePrototype(responder)
@@ -87,6 +105,10 @@ def test_rendered_policy_preserves_all_behaviors_and_forbids_claims():
     for name in ("empathy", "adaptability"):
         for behavior in policy["principles"][name]["behaviors"]:
             assert behavior in rendered
+    assert "neither superior nor subordinate" in rendered
+    assert "moral courage" in rendered
+    assert "ecological equilibrium" in rendered
+    assert "Keep commitments explicit" in rendered
     for claim in policy["prohibited_claims"]:
         assert claim in rendered
 

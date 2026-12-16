@@ -116,6 +116,86 @@ def test_text_model_rejects_new_and_saved_images(tmp_path):
         app.state.engine_runtime.stop()
 
 
+def test_local_speech_transcription_is_bounded_and_authenticated(tmp_path, monkeypatch):
+    import sys
+
+    recognizer = Mock()
+    recognizer.AcceptWaveform.return_value = True
+    recognizer.Result.return_value = json.dumps({"text": "hello"})
+    recognizer.FinalResult.return_value = json.dumps({"text": "darma"})
+    vosk = Mock()
+    vosk.KaldiRecognizer.return_value = recognizer
+    monkeypatch.setitem(sys.modules, "vosk", vosk)
+    model_path = tmp_path / "model"
+    model_path.mkdir()
+    monkeypatch.setenv("GALILEO_VOSK_MODEL_PATH", str(model_path))
+    app = galileo.create_app(tmp_path / "data", token="test", model_provider=Mock())
+
+    async def check():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app, client=("127.0.0.1", 1)),
+            base_url="http://127.0.0.1",
+        ) as client:
+            payload = {"pcm": base64.b64encode(b"\x00\x00" * 160).decode(), "sample_rate": 16000}
+            assert (await client.post("/api/speech/transcribe", json=payload)).status_code == 403
+            await client.get("/?token=test")
+            result = await client.post("/api/speech/transcribe", json=payload)
+            assert result.status_code == 200
+            assert result.json() == {"text": "hello darma"}
+            recognizer.AcceptWaveform.assert_called_once_with(b"\x00\x00" * 160)
+            invalid = await client.post(
+                "/api/speech/transcribe", json={"pcm": "!!!!", "sample_rate": 16000}
+            )
+            assert invalid.status_code == 422
+            too_long = await client.post(
+                "/api/speech/transcribe",
+                json={"pcm": base64.b64encode(b"\x00\x00" * 120001).decode(), "sample_rate": 8000},
+            )
+            assert too_long.status_code == 422
+            assert (await client.get("/api/conversations")).json() == []
+
+    try:
+        asyncio.run(check())
+    finally:
+        app.state.engine_runtime.stop()
+
+
+def test_local_speech_synthesis_is_bounded_and_authenticated(tmp_path, monkeypatch):
+    synthesize = Mock(return_value=b"RIFFsynthetic WAVE")
+    monkeypatch.setattr(galileo, "synthesize_local_speech", synthesize, raising=False)
+    app = galileo.create_app(tmp_path, token="test", model_provider=Mock())
+
+    async def check():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app, client=("127.0.0.1", 1)),
+            base_url="http://127.0.0.1",
+        ) as client:
+            payload = {"text": "Hello Darma", "rate": 0.9, "voice": "darma"}
+            assert (await client.post("/api/speech/synthesize", json=payload)).status_code == 403
+            await client.get("/?token=test")
+            result = await client.post("/api/speech/synthesize", json=payload)
+            assert result.status_code == 200
+            assert result.headers["content-type"] == "audio/wav"
+            assert result.content == b"RIFFsynthetic WAVE"
+            synthesize.assert_called_once_with("Hello Darma", 0.9, "darma")
+            assert (await client.post("/api/speech/synthesize", json={"text": " "})).status_code == 422
+            assert (await client.post("/api/speech/synthesize", json={"text": "x" * 2001})).status_code == 422
+            assert (await client.post("/api/speech/synthesize", json={"text": "hello", "rate": 2})).status_code == 422
+
+    try:
+        asyncio.run(check())
+    finally:
+        app.state.engine_runtime.stop()
+
+
+def test_local_speech_synthesis_reports_missing_engine(tmp_path, monkeypatch):
+    monkeypatch.setattr(galileo.Path, "home", lambda: tmp_path)
+    with pytest.raises(galileo.HTTPException) as error:
+        galileo.synthesize_local_speech("Hello", 0.9)
+    assert error.value.status_code == 503
+    assert "not installed" in error.value.detail
+
+
 def test_scoped_ollama_stop_does_not_close_other_requests():
     provider = OllamaProvider()
     first = Event()

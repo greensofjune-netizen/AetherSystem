@@ -3,6 +3,7 @@
 .private-archives/
 .private-keys/
 .aether-backups/
+.aether-preview-*/
 backups/
 .venv/
 build/
@@ -18,6 +19,18 @@ Galileo.app/
 __pycache__/
 .pytest_cache/
 *.egg-info/
+node_modules/
+dist/
+.venv/
+.env
+.env.validation-runner
+.env.preview
+.copilot-azure/
+.azure/.preview-temp/
+/.vite/
+/aether-*.db
+/aether-*.db-*
+/workers/pipeline-worker/local.settings.json
 libaether.dylib
 aether_runtime.log
 /aether_metrics.json

@@ -1,0 +1,9 @@
+{
+  "gitStatus": "Not connected",
+  "organization": "Personal repositories",
+  "reviewPolicy": "Destructive actions require approval",
+  "retention": "24 hours",
+  "runningWorkspaces": 0,
+  "workspaceLimit": 3,
+  "monthlyComputePercent": 0
+}

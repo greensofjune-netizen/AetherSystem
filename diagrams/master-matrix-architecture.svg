@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900">
+  <rect width="1440" height="900" fill="#0b1020"/>
+  <text x="70" y="70" fill="#f8fafc" font-family="Arial, sans-serif" font-size="34" font-weight="700">Aether Master Matrix - Architecture</text>
+  <text x="70" y="102" fill="#94a3b8" font-family="Arial, sans-serif" font-size="18">Build pipeline and packaged local desktop runtime</text>
+
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#38bdf8"/>
+    </marker>
+  </defs>
+
+  <!-- Build lane -->
+  <rect x="40" y="135" width="1360" height="330" rx="18" fill="#111827" stroke="#334155" stroke-width="2"/>
+  <rect x="40" y="135" width="1360" height="48" rx="18" fill="#1e293b"/>
+  <text x="70" y="167" fill="#7dd3fc" font-family="Arial, sans-serif" font-size="20" font-weight="700">BUILD LANE - macOS only</text>
+
+  <rect x="70" y="220" width="230" height="115" rx="14" fill="#172554" stroke="#60a5fa" stroke-width="2"/>
+  <text x="185" y="252" fill="#e2e8f0" font-family="Arial, sans-serif" font-size="20" text-anchor="middle" font-weight="700">build_master_matrix.py</text>
+  <text x="185" y="282" fill="#bfdbfe" font-family="Arial, sans-serif" font-size="15" text-anchor="middle">Validate macOS</text>
+  <text x="185" y="306" fill="#bfdbfe" font-family="Arial, sans-serif" font-size="15" text-anchor="middle">Resolve output and app name</text>
+
+  <rect x="360" y="220" width="230" height="115" rx="14" fill="#1e3a8a" stroke="#60a5fa" stroke-width="2"/>
+  <text x="475" y="252" fill="#e2e8f0" font-family="Arial, sans-serif" font-size="20" text-anchor="middle" font-weight="700">PyInstaller</text>
+  <text x="475" y="282" fill="#bfdbfe" font-family="Arial, sans-serif" font-size="15" text-anchor="middle">Windowed, one-directory app</text>
+  <text x="475" y="306" fill="#bfdbfe" font-family="Arial, sans-serif" font-size="15" text-anchor="middle">Collect webview / Cocoa</text>
+
+  <rect x="650" y="198" width="260" height="160" rx="14" fill="#14532d" stroke="#4ade80" stroke-width="2"/>
+  <text x="780" y="230" fill="#dcfce7" font-family="Arial, sans-serif" font-size="20" text-anchor="middle" font-weight="700">Packaged Sources</text>
+  <text x="780" y="260" fill="#bbf7d0" font-family="Arial, sans-serif" font-size="15" text-anchor="middle">src/aether_engine</text>
+  <text x="780" y="284" fill="#bbf7d0" font-family="Arial, sans-serif" font-size="15" text-anchor="middle">aether_master_matrix.py</text>
+  <text x="780" y="308" fill="#bbf7d0" font-family="Arial, sans-serif" font-size="15" text-anchor="middle">frontend / LICENSE / notices</text>
+  <text x="780" y="332" fill="#86efac" font-family="Arial, sans-serif" font-size="14" text-anchor="middle">Excludes heavyweight modules</text>
+
+  <rect x="970" y="220" width="180" height="115" rx="14" fill="#713f12" stroke="#facc15" stroke-width="2"/>
+  <text x="1060" y="252" fill="#fef3c7" font-family="Arial, sans-serif" font-size="20" text-anchor="middle" font-weight="700">App Bundle</text>
+  <text x="1060" y="282" fill="#fde68a" font-family="Arial, sans-serif" font-size="15" text-anchor="middle">Contents/MacOS</text>
+  <text x="1060" y="306" fill="#fde68a" font-family="Arial, sans-serif" font-size="15" text-anchor="middle">Info.plist</text>
+
+  <rect x="1210" y="220" width="150" height="115" rx="14" fill="#831843" stroke="#f472b6" stroke-width="2"/>
+  <text x="1285" y="252" fill="#fce7f3" font-family="Arial, sans-serif" font-size="20" text-anchor="middle" font-weight="700">Release</text>
+  <text x="1285" y="282" fill="#fbcfe8" font-family="Arial, sans-serif" font-size="15" text-anchor="middle">Ad-hoc sign</text>
+  <text x="1285" y="306" fill="#fbcfe8" font-family="Arial, sans-serif" font-size="15" text-anchor="middle">Verify + copy</text>
+
+  <line x1="300" y1="277" x2="350" y2="277" stroke="#38bdf8" stroke-width="4" marker-end="url(#arrow)"/>
+  <line x1="590" y1="277" x2="640" y2="277" stroke="#38bdf8" stroke-width="4" marker-end="url(#arrow)"/>
+  <line x1="910" y1="277" x2="960" y2="277" stroke="#38bdf8" stroke-width="4" marker-end="url(#arrow)"/>
+  <line x1="1150" y1="277" x2="1200" y2="277" stroke="#38bdf8" stroke-width="4" marker-end="url(#arrow)"/>
+
+  <text x="70" y="385" fill="#94a3b8" font-family="Arial, sans-serif" font-size="15">
+    Temp launcher: imports master_desktop.main; Info.plist gets project version, build 1, camera and microphone usage descriptions.
+  </text>
+
+  <!-- Runtime lane -->
+  <rect x="40" y="500" width="1360" height="350" rx="18" fill="#111827" stroke="#334155" stroke-width="2"/>
+  <rect x="40" y="500" width="1360" height="48" rx="18" fill="#1e293b"/>
+  <text x="70" y="532" fill="#86efac" font-family="Arial, sans-serif" font-size="20" font-weight="700">RUNTIME LANE - local-first macOS app</text>
+
+  <rect x="70" y="600" width="220" height="150" rx="14" fill="#312e81" stroke="#818cf8" stroke-width="2"/>
+  <text x="180" y="637" fill="#eef2ff" font-family="Arial, sans-serif" font-size="20" text-anchor="middle" font-weight="700">App Launcher</text>
+  <text x="180" y="670" fill="#c7d2fe" font-family="Arial, sans-serif" font-size="15" text-anchor="middle">master_entry.py</text>
+  <text x="180" y="694" fill="#c7d2fe" font-family="Arial, sans-serif" font-size="15" text-anchor="middle">master_desktop.main()</text>
+
+  <rect x="350" y="600" width="250" height="150" rx="14" fill="#1e3a8a" stroke="#60a5fa" stroke-width="2"/>
+  <text x="475" y="637" fill="#e2e8f0" font-family="Arial, sans-serif" font-size="20" text-anchor="middle" font-weight="700">Desktop Host</text>
+  <text x="475" y="670" fill="#bfdbfe" font-family="Arial, sans-serif" font-size="15" text-anchor="middle">Configure private data directory</text>
+  <text x="475" y="694" fill="#bfdbfe" font-family="Arial, sans-serif" font-size="15" text-anchor="middle">Bind loopback HTTP server</text>
+  <text x="475" y="718" fill="#bfdbfe" font-family="Arial, sans-serif" font-size="15" text-anchor="middle">Create pywebview window</text>
+
+  <rect x="660" y="600" width="250" height="150" rx="14" fill="#0f766e" stroke="#2dd4bf" stroke-width="2"/>
+  <text x="785" y="637" fill="#ccfbf1" font-family="Arial, sans-serif" font-size="20" text-anchor="middle" font-weight="700">Matrix Backend</text>
+  <text x="785" y="670" fill="#99f6e4" font-family="Arial, sans-serif" font-size="15" text-anchor="middle">HistorianLiveServer</text>
+  <text x="785" y="694" fill="#99f6e4" font-family="Arial, sans-serif" font-size="15" text-anchor="middle">127.0.0.1 with dynamic port</text>
+  <text x="785" y="718" fill="#99f6e4" font-family="Arial, sans-serif" font-size="15" text-anchor="middle">Clock and API routes</text>
+
+  <rect x="970" y="600" width="180" height="150" rx="14" fill="#713f12" stroke="#facc15" stroke-width="2"/>
+  <text x="1060" y="637" fill="#fef3c7" font-family="Arial, sans-serif" font-size="20" text-anchor="middle" font-weight="700">Frontend</text>
+  <text x="1060" y="670" fill="#fde68a" font-family="Arial, sans-serif" font-size="15" text-anchor="middle">HTML / CSS / JS</text>
+  <text x="1060" y="694" fill="#fde68a" font-family="Arial, sans-serif" font-size="15" text-anchor="middle">Loaded in native webview</text>
+
+  <rect x="1210" y="600" width="150" height="150" rx="14" fill="#581c87" stroke="#c084fc" stroke-width="2"/>
+  <text x="1285" y="637" fill="#faf5ff" font-family="Arial, sans-serif" font-size="20" text-anchor="middle" font-weight="700">Local Data</text>
+  <text x="1285" y="667" fill="#e9d5ff" font-family="Arial, sans-serif" font-size="14" text-anchor="middle">SQLite archives</text>
+  <text x="1285" y="691" fill="#e9d5ff" font-family="Arial, sans-serif" font-size="14" text-anchor="middle">Evidence ledger</text>
+  <text x="1285" y="715" fill="#e9d5ff" font-family="Arial, sans-serif" font-size="14" text-anchor="middle">desktop.log</text>
+
+  <line x1="290" y1="675" x2="340" y2="675" stroke="#38bdf8" stroke-width="4" marker-end="url(#arrow)"/>
+  <line x1="600" y1="675" x2="650" y2="675" stroke="#38bdf8" stroke-width="4" marker-end="url(#arrow)"/>
+  <line x1="910" y1="675" x2="960" y2="675" stroke="#38bdf8" stroke-width="4" marker-end="url(#arrow)"/>
+  <line x1="1150" y1="675" x2="1200" y2="675" stroke="#38bdf8" stroke-width="4" marker-end="url(#arrow)"/>
+
+  <text x="70" y="810" fill="#94a3b8" font-family="Arial, sans-serif" font-size="15">
+    On shutdown: stop the loopback server, close the HTTP listener, and leave the selected desktop data directory intact.
+  </text>
+</svg>

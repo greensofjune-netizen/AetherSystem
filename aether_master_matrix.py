@@ -464,7 +464,9 @@ _DASHBOARD_HTML = """<!DOCTYPE html>
         const canvas = document.getElementById('scopeCanvas');
         const ctx = canvas.getContext('2d');
         const motionToggle = document.getElementById('motion-toggle');
-        let motionEnabled = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+        let motionEnabled = !motionPreference.matches;
+        let motionPreferenceOverridden = false;
         let oscilloscopeFrame = null;
         let emberFrame = null;
         let phase = 0;
@@ -790,13 +792,28 @@ _DASHBOARD_HTML = """<!DOCTYPE html>
             }
         }
 
-        if (motionEnabled) drawEmbers();
-        motionToggle.addEventListener('click', () => {
-            motionEnabled = !motionEnabled;
+        function setMotionEnabled(active, userInitiated = false) {
+            motionEnabled = active;
+            if (userInitiated) motionPreferenceOverridden = true;
             document.body.classList.toggle('motion-enabled', motionEnabled);
             motionToggle.textContent = motionEnabled ? 'Pause motion' : 'Enable motion';
+            window.dispatchEvent(new CustomEvent('aether-motion-change', {
+                detail: { active: motionEnabled, userInitiated }
+            }));
             if (motionEnabled) startMotionFrames();
             else stopMotionFrames();
+        }
+
+        if (motionEnabled) drawEmbers();
+        motionToggle.addEventListener('click', () => {
+            setMotionEnabled(!motionEnabled, true);
+        });
+        window.addEventListener('aether-motion-request', (event) => {
+            const active = event.detail?.active;
+            if (typeof active === 'boolean') setMotionEnabled(active, true);
+        });
+        motionPreference.addEventListener('change', (event) => {
+            if (!motionPreferenceOverridden) setMotionEnabled(!event.matches);
         });
 
         document.addEventListener('visibilitychange', () => {

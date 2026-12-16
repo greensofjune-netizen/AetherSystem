@@ -30,7 +30,7 @@ class OllamaProvider:
         self,
         host: str = "127.0.0.1",
         port: int = 11434,
-        timeout: float = 120,
+        timeout: float = 180,
         preload_timeout: float = 300,
     ) -> None:
         if (
@@ -118,6 +118,10 @@ class OllamaProvider:
             if not isinstance(result, dict):
                 raise OllamaProviderError("Local Ollama returned an invalid response.")
             return result
+        except TimeoutError as error:
+            raise OllamaProviderError(
+                f"Local Ollama request timed out after {self.timeout:g}s."
+            ) from error
         except (
             OSError,
             http.client.HTTPException,
@@ -125,8 +129,8 @@ class OllamaProvider:
             ValueError,
         ) as error:
             raise OllamaProviderError(
-                "Local Ollama is unavailable or returned invalid data. "
-                "Start Ollama and retry."
+                "Local Ollama request failed or returned invalid data "
+                f"({type(error).__name__}). Start Ollama and retry."
             ) from error
         finally:
             with self._connections_lock:
@@ -177,6 +181,12 @@ class OllamaProvider:
         content = reply.get("content", "")
         tool_calls = self._tool_calls(reply.get("tool_calls", []))
         if not content.strip() and not tool_calls:
+            thinking = reply.get("thinking")
+            if isinstance(thinking, str) and thinking.strip():
+                raise OllamaProviderError(
+                    "Local Ollama returned reasoning without a final answer. "
+                    "Retry with a larger output budget or disable thinking."
+                )
             raise OllamaProviderError("Local Ollama returned no response text.")
         response_model = result.get("model", request.model)
         if not isinstance(response_model, str) or not response_model.strip():

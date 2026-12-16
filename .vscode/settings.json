@@ -1,3 +1,43 @@
 {
-    "chat.sessionSync.enabled": true
+    "chat.sessionSync.enabled": true,
+    "chat.editor.preferCopilotHarness": false,
+    "chat.defaultToCopilotHarness": false,
+    "chat.agent.maxRequests": 9999,
+    "debug.onTaskErrors": "debugAnyway",
+    "python.defaultInterpreterPath": "${workspaceFolder}/.venv",
+    "azureFunctions.projectLanguage": "Python",
+    "azureFunctions.pythonVenv": ".venv",
+    "azureFunctions.showProjectWarning": false,
+    "azureFunctions.validateEmulators": false,
+    "files.exclude": {
+        "**/node_modules": true,
+        "**/.azurite": true
+    },
+    "search.exclude": {
+        "**/.azurite": true
+    },
+    "python.terminal.useEnvFile": true,
+    "terminal.integrated.env.windows": {
+        "PATH": "C:\\Users\\green\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin;C:\\Program Files\\Microsoft SDKs\\Azure\\CLI2\\wbin;${env:PATH}"
+    },
+    "terminal.integrated.profiles.windows": {
+        "Docker PowerShell": {
+            "path": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+            "args": ["-NoLogo"],
+            "icon": "terminal-powershell",
+            "overrideName": true
+        }
+    },
+    "azureFunctions.deploySubpath": "workers/pipeline-worker",
+    "azureFunctions.scmDoBuildDuringDeployment": true,
+    "azureFunctions.projectRuntime": "~4",
+    "debug.internalConsoleOptions": "neverOpen",
+    "azureFunctions.projectLanguageModel": 2,
+    "azureFunctions.projectSubpath": "workers/pipeline-worker",
+    "python-envs.workspaceSearchPaths": [
+        ".venv",
+        "*/.venv",
+        ""
+    ],
+    "python-envs.defaultEnvManager": "ms-python.python:venv"
 }

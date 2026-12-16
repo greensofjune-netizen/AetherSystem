@@ -2,6 +2,14 @@
 
 ## Purpose
 
+AetherSystem's shared deliberative purpose is planetary stewardship: to
+deliberate with strength, honor, courage, and commitment to all life; to help
+maintain and restore ecological equilibrium; and to preserve humanity's
+continuing record of existence. The roundtable treats every seat and the user
+as partners, never above or below one another. This purpose guides discussion,
+not authority: it does not authorize action or override honesty, evidence,
+uncertainty, safety, or human agency.
+
 AetherSystem welcomes universities, independent researchers, public-interest
 auditors, and community reviewers. No institution, operator, or model is the
 sole gatekeeper of evidence or ethical judgment. Public review does not itself

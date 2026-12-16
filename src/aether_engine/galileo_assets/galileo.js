@@ -11,10 +11,13 @@
   const maxImageBytes = 2000000;
   const maxTotalImageBytes = 6000000;
   const encoder = new TextEncoder();
-  const state = { conversation: null, conversations: [], attachments: [], images: [], visionModels: new Set(), messageImageUrls: [], busy: false, reading: false, loadingChat: false, loadVersion: 0, modelStatusPolls: 0, voiceUnsupported: false, controller: null, stopped: false, dictating: false, desktop: false };
+  const state = { conversation: null, conversations: [], attachments: [], images: [], visionModels: new Set(), messageImageUrls: [], busy: false, reading: false, loadingChat: false, loadVersion: 0, modelStatusPolls: 0, voiceUnsupported: false, voiceProcessing: false, controller: null, stopped: false, dictating: false, desktop: false };
   let weatherContext = null;
+  let snapshotStream = null;
+  let snapshotGeneration = 0;
+  let snapshotStarting = false;
   const elements = {
-    list: $('conversation-list'), title: $('chat-title'), messages: $('messages'), model: $('model'),
+    list: $('conversation-list'), title: $('chat-title'), messages: $('messages'), model: $('model'), assistant: $('assistant'),
     form: $('chat-form'), message: $('message'), send: $('send'), files: $('files'), attachments: $('attachments'),
     images: $('images'), imageLabel: $('image-label'), imageHint: $('image-hint'), voiceInput: $('voice-input'),
     voiceStatus: $('voice-status'), modelStatus: $('model-status'),
@@ -49,6 +52,10 @@
         `Weather reading available (${weatherContext.freshness === 'live' ? 'live' : 'stale'}).`;
     });
   }
+  if ($('include-history')) {
+    elements.assistant.hidden = true;
+    $('assistant-label').hidden = true;
+  }
 
   function showError(element, message) {
     element.textContent = message || '';
@@ -78,6 +85,15 @@
     }
   }
 
+  function updateCompanionIdentity() {
+    const darma = elements.assistant.value === 'darma';
+    const name = darma ? 'Darma' : 'Galileo';
+    elements.title.textContent = darma ? 'A little more care.' : 'A little more clarity.';
+    elements.message.placeholder = darma ? 'Talk with Darma…' : 'Ask Galileo…';
+    const messageLabel = document.querySelector('label[for="message"]');
+    if (messageLabel) messageLabel.textContent = `Message ${name}`;
+  }
+
   function updateControls() {
     const blocked = state.busy || state.reading || state.loadingChat || state.dictating;
     const hasImages = state.images.length > 0 || state.conversation?.messages?.some((message) => message.images?.length);
@@ -87,14 +103,17 @@
     elements.form.setAttribute('aria-busy', String(state.busy));
     elements.message.disabled = state.busy || state.loadingChat;
     elements.model.disabled = blocked || !elements.model.options.length || !elements.model.options[0].value;
+    elements.assistant.disabled = blocked;
     elements.files.disabled = blocked;
     const supportsVision = state.visionModels.has(elements.model.value);
     elements.images.disabled = blocked || !supportsVision;
+    $('snapshot-start').disabled = blocked || !supportsVision || snapshotStarting || !!snapshotStream;
+    $('snapshot-take').disabled = blocked || snapshotStarting || !snapshotStream;
     elements.imageLabel.setAttribute('aria-disabled', String(blocked || !supportsVision));
     elements.imageHint.textContent = supportsVision
       ? 'Vision model · up to 4 images, 2 MB each.'
       : hasImages ? 'This conversation contains images; select a vision model to continue.' : 'Select a model with vision support to attach images.';
-    elements.voiceInput.disabled = blocked || state.voiceUnsupported;
+    elements.voiceInput.disabled = state.voiceUnsupported || (state.dictating ? state.voiceProcessing : blocked);
     elements.nativeVoice.disabled = (blocked && !state.dictating) || !state.desktop;
     elements.nativeVoice.textContent = state.dictating ? 'Finish voice input' : 'Start on-device voice';
     elements.stop.hidden = !state.busy;
@@ -291,7 +310,9 @@
       const label = document.createElement('span');
       label.className = 'message-label';
       label.textContent = message.role === 'user' ? 'YOU' :
-        ($('include-weather') ? 'COPERNICUS' : document.title.toUpperCase());
+        ($('include-weather') ? 'COPERNICUS' :
+          message.companion === 'darma' ? 'DARMA' :
+          message.companion === 'galileo' ? 'GALILEO' : 'ASSISTANT');
       const text = document.createElement('div');
       text.className = 'message-text';
       text.textContent = message.content;
@@ -317,8 +338,14 @@
             if (state.desktop) {
               const result = await window.pywebview.api.speak(message.content);
               if (!result.ok) throw new Error(result.error);
-            } else if (!window.AetherSpeech.speak(message.content)) {
+            } else if ($('reading-voice').value === 'local') {
+              await window.AetherSpeech.speakLocal(message.content, Number($('reading-rate').value), (status) => {
+                elements.voiceStatus.textContent = status;
+              }, message.companion || elements.assistant.value);
+            } else if (!window.AetherSpeech.speak(message.content, Number($('reading-rate').value))) {
               throw new Error('Speech output is unavailable in this browser.');
+            } else {
+              elements.voiceStatus.textContent = 'Reading with the browser voice.';
             }
           } catch (error) {
             showError(elements.error, `Could not read response: ${error.message}`);
@@ -499,14 +526,92 @@
       if (!elements.send.disabled) elements.form.requestSubmit();
     }
   });
+  elements.assistant.addEventListener('change', updateCompanionIdentity);
   elements.model.addEventListener('change', () => {
+    stopSnapshot();
     updateControls();
     window.dispatchEvent(new CustomEvent('aether-model-ready', {
       detail: { model: elements.model.value }
     }));
   });
-  window.AetherSpeech.attachRecognition(elements.voiceInput, elements.message, elements.voiceStatus);
+  window.addEventListener('aether-local-voice-state', (event) => {
+    state.dictating = event.detail.active;
+    state.voiceProcessing = event.detail.active && !event.detail.stoppable;
+    updateControls();
+  });
+  window.AetherSpeech.attachLocalRecognition(elements.voiceInput, elements.message, elements.voiceStatus);
   state.voiceUnsupported = elements.voiceInput.disabled;
+  function stopSnapshot(message = 'Camera off.') {
+    snapshotGeneration += 1;
+    snapshotStarting = false;
+    if (snapshotStream) snapshotStream.getTracks().forEach((track) => track.stop());
+    snapshotStream = null;
+    $('snapshot-preview').srcObject = null;
+    $('snapshot-panel').hidden = true;
+    $('snapshot-status').textContent = message;
+    updateControls();
+  }
+  $('snapshot-start').addEventListener('click', async () => {
+    if (snapshotStarting || snapshotStream || !state.visionModels.has(elements.model.value)) return;
+    if (!navigator.mediaDevices?.getUserMedia) {
+      $('snapshot-status').textContent = 'Camera access is unavailable in this browser.';
+      return;
+    }
+    const current = ++snapshotGeneration;
+    snapshotStarting = true;
+    updateControls();
+    try {
+      const acquired = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      if (current !== snapshotGeneration) { acquired.getTracks().forEach((track) => track.stop()); return; }
+      snapshotStream = acquired;
+      const video = $('snapshot-preview');
+      video.srcObject = acquired;
+      $('snapshot-panel').hidden = false;
+      acquired.getVideoTracks().forEach((track) => track.addEventListener('ended', () => {
+        if (current === snapshotGeneration) stopSnapshot('Camera disconnected or permission was revoked.');
+      }));
+      await video.play();
+      if (current === snapshotGeneration) $('snapshot-status').textContent = 'Camera on. Take a snapshot or close the camera.';
+    } catch (error) {
+      if (current === snapshotGeneration) stopSnapshot(`Camera could not start: ${error.message}`);
+    } finally {
+      if (current === snapshotGeneration) { snapshotStarting = false; updateControls(); }
+    }
+  });
+  $('snapshot-stop').addEventListener('click', () => stopSnapshot());
+  $('snapshot-take').addEventListener('click', async () => {
+    const video = $('snapshot-preview');
+    const current = snapshotGeneration;
+    if (!snapshotStream || state.reading || !video.videoWidth || !video.videoHeight) return;
+    state.reading = true;
+    updateControls();
+    try {
+      if (state.images.length >= maxImages) throw new Error(`Attach no more than ${maxImages} images.`);
+      const canvas = document.createElement('canvas');
+      const scale = Math.min(1, 1280 / video.videoWidth, 1280 / video.videoHeight);
+      canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+      canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Camera image processing is unavailable.');
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.8));
+      if (!blob || blob.size < 1 || blob.size > maxImageBytes) throw new Error('Snapshot must be no larger than 2 MB.');
+      if (state.images.reduce((sum, image) => sum + image.bytes, 0) + blob.size > maxTotalImageBytes) throw new Error('Images exceed the 6 MB total limit.');
+      const file = new File([blob], 'camera-snapshot.jpg', { type: 'image/jpeg' });
+      const data = await fileToBase64(file);
+      if (current !== snapshotGeneration) return;
+      state.images.push({ name: file.name, media_type: file.type, data, bytes: file.size, previewUrl: URL.createObjectURL(file) });
+      showError(elements.attachmentError, '');
+      renderAttachments();
+      stopSnapshot('Snapshot added. Review it before sending.');
+    } catch (error) {
+      showError(elements.attachmentError, error.message || 'Could not take a snapshot.');
+    } finally {
+      state.reading = false;
+      updateControls();
+    }
+  });
+  window.addEventListener('pagehide', () => { stopSnapshot(); window.AetherSpeech.stopSpeaking(); });
   elements.retry.addEventListener('click', () => elements.form.requestSubmit());
   elements.stop.addEventListener('click', async () => {
     if (!state.controller || !state.conversation || state.stopped) return;
@@ -569,6 +674,7 @@
   window.addEventListener('pywebviewready', async () => {
     state.desktop = true;
     elements.voiceInput.hidden = true;
+    $('reading-voice-controls').hidden = true;
     elements.nativeVoice.hidden = false;
     elements.voiceStatus.textContent = 'On-device dictation requires macOS microphone and speech permission.';
     updateControls();
@@ -725,6 +831,7 @@
         body: {
           message,
           model,
+          assistant: elements.assistant.value,
           ...($('include-history') ? { include_history: $('include-history').checked } : {}),
           ...($('include-weather')?.checked ? { weather_context: weatherContext } : {}),
           attachments: state.attachments.map(({ name, content }) => ({ name, content })),
@@ -783,8 +890,11 @@
         const panel = $(`${name}-panel`);
         if (panel) panel.hidden = name !== selected;
       }
+      if (selected === 'darma') $('genesis-panel').hidden = false;
       if (selected !== 'perception') window.dispatchEvent(new Event('galileo-camera-stop'));
       else window.dispatchEvent(new Event('galileo-camera-open'));
+      if (selected !== 'chat') stopSnapshot();
+      if (selected !== 'chat') window.dispatchEvent(new Event('aether-voice-stop'));
       if (selected !== 'command') window.dispatchEvent(new Event('galileo-ears-stop'));
       else window.dispatchEvent(new Event('galileo-command-open'));
       if (selected === 'weather' || selected === 'stargazer') {

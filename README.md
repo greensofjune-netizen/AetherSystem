@@ -47,9 +47,20 @@ Optional desktop apps and hosted services are separate release targets, not
 certified or production-ready by virtue of the core tests passing. CI checks
 Python 3.11 and 3.14 on macOS and Linux, while a separate frontend workflow
 checks the validation contract and Quantum Light Lab on Node.js 24 across
-Chromium, Firefox, and WebKit. Both workflows run on pushes and pull requests;
-Windows CI runs a focused native database/backup ACL test on Python 3.14;
+Chromium, Firefox, and WebKit, as well as Aether Web's tests and build. A
+separate Python job checks the workspace API and local worker. Both workflows run on pushes and pull requests;
+Windows CI runs focused native database/backup ACL and backend readiness tests on Python 3.14;
 the full Windows suite and optional desktop systems are not covered by that job.
+
+## Acknowledgments
+
+Thank you to everyone who has contributed, reviewed, tested, and supported
+Aether. Recorded Git contributor identities include Eric Haro, Eric Michaels,
+greensofjune-netizen, and copilot-swe-agent[bot]; Git history preserves the
+individual contribution record. We are also grateful to the maintainers and
+communities behind the open-source dependencies and tools that make this work
+possible, including GitHub Copilot as an assisted development tool. These
+thanks do not replace the applicable third-party license notices.
 
 Runtime metrics (`aether_metrics.json`), the Matrix simulation log
 (`historian_telemetry_vault.json`), and the generated knowledge ledger
@@ -334,6 +345,75 @@ not identify device health, confirm protocol communication, or authorize
 recovery. Ledger write or integrity failures are returned explicitly rather
 than reporting a successful save.
 
+### Software recovery drills
+
+The R&D Operator exposes four assigned software-only protocols: Level 1 restart
+continuity; Level 2 isolated backup/restore; Level 3 abrupt-stop event replay;
+and Level 4 corrupt-backup rejection and rollback. Each protocol specifies
+prerequisites, ordered tasks, expected event types, behavior checks, and
+acceptance evidence. Assignment requires sign-in and explicit confirmation; it
+creates account-scoped task, behavior, and event records. No drill executes
+automatically, and protocols forbid production, Azure, and physical-device
+targets.
+
+The completion mark is `RECORDED_COMPLETE_OPERATOR_ATTESTED` only when every
+task and behavior check has a recorded `passed` outcome and evidence note. A
+`failed` or `blocked` check leaves the mark unchecked. The mark persists across
+refreshes, but means only that an operator submitted evidence; it is not
+independent verification, hardware recovery, or certification. Darma can read
+the same protocol catalog but has no callable tools or write access. API routes
+are `GET /api/operator/recovery-drills`, `GET /api/operator/recovery-drills/runs`,
+`POST /api/operator/recovery-drills/assign`, and
+`POST /api/operator/recovery-drills/{run_id}/complete`.
+
+### Sequence cascades and recalibration
+
+The R&D Operator can validate a task DAG (maximum 32 steps), order it by
+dependencies, and check supplied numeric values with decimal tolerances. A
+mismatch emits `calculation.miscalculation_detected` and
+`calculation.recalibration_required`; at most two recalibrations are allowed,
+after which the check is blocked. `ERROR_DETECTED` is a separate outcome from
+willful harm: it records `sequence.error_detected`, stops completion, and
+requires impact containment, correction, and re-verification. The expected value is supplied by the caller
+and is not independently derived by the checker. Sequence completion requires
+an outcome and a 12-character-minimum evidence note for every step; downstream
+steps cannot be verified while dependencies are unresolved. Assignment and
+completion require explicit confirmation and create task, behavior, and event
+records. The engine does not execute task code, self-modify, or silently replace
+calculation results. Darma receives the same sequencing guidance but remains
+tool-free. The shared autonomy policy is version 1.1 and includes the
+life-preservation invariant: it prohibits willful, cruel, reckless, exploitative,
+or unnecessary harm to humans, animals, plants, species, and ecosystems. Defense
+is limited to a verified imminent threat and least-harm nonlethal response.
+Pruning is treated as necessary stewardship, and requires a non-protected,
+identified target, bounded site, verified need, alternatives and non-target
+impact review, humane handling and restoration/aftercare, explicit approval,
+and safeguards. Neither exception grants autonomous physical control.
+
+### Semantic ambiguity and counterfactuals
+
+The authenticated `POST /api/operator/semantics/compare` endpoint compares two
+to eight caller-supplied interpretations. For example:
+
+```json
+{
+  "phrase": "Some things have to break to make way for growth",
+  "context": "A metaphor about change",
+  "interpretations": [
+    {"meaning": "Retire an obsolete process", "implication": "Plan a reversible transition"},
+    {"meaning": "Physical harm", "implication": "Apply life-preservation safeguards"}
+  ]
+}
+```
+
+The response preserves the alternatives, pairs each with its supplied hypothetical
+implication, reports whether implication text differs, and asks for clarification.
+It never selects a meaning or executes an action. The caller supplies both meanings
+and implications; the endpoint does not generate interpretations, verify facts, or
+establish causation. It does not persist the request or bypass existing policy and
+approval gates. Darma's prompt includes ambiguity guidance, but Darma does not call
+this endpoint and remains tool-free.
+
 `ACADEMIC_CREED.md` records the project's commitments to evidence, reproducibility,
 open scrutiny, human accountability, ecological care, medical humility, and
 honest disclosure. A passing software benchmark is not scientific peer review,
@@ -495,9 +575,57 @@ permission. It never uploads audio or sends text automatically; review the
 transcript first. Dictation ends after a bounded recording or when you choose
 **Finish voice input**. If macOS lacks on-device language support, it reports
 that explicitly without a cloud fallback. Native read-aloud uses macOS `say`.
-Browser voice
-recognition is feature-detected and may use the browser vendor's speech service;
-it is not sent to Galileo until you submit the transcribed text.
+Other browser surfaces may use the browser vendor's speech recognition service.
+
+In Galileo's browser chat, choose **Darma** under **Companion** to use the
+empathy prototype's response guidance with the selected local model and the
+current conversation. The choice applies to each message and is not saved with
+the conversation. Darma has no action tools in this mode. On Windows, use a
+compatible browser and allow microphone access when prompted.
+
+For browser read-aloud, **Local neural voice** uses a separate local Piper
+installation. It sends text only to Galileo's loopback server. Galileo uses
+`en_US-joe-medium`; Darma uses `en_US-kathleen-medium`, a measured US English
+female voice. These are original voice profiles, not impersonations of named
+performers. Adjust **Pace** or explicitly select **Browser voice**, whose
+privacy and availability depend on the browser and operating system. Local voice
+errors do not automatically send text to a browser speech service. Reading can
+be stopped at any time; an already-running local synthesis may finish in the
+background. The neural voice loads its model for each segment, so it may take a
+moment to start. Native desktop read-aloud continues to use macOS `say`.
+
+On Windows, with Python 3.14 installed, set up the optional voice once (do not
+replace an existing environment at this path):
+
+```powershell
+py -3.14 -m venv "$env:USERPROFILE\.cache\aether\piper-voice"
+& "$env:USERPROFILE\.cache\aether\piper-voice\Scripts\python.exe" -m pip install piper-tts==1.9.1
+& "$env:USERPROFILE\.cache\aether\piper-voice\Scripts\python.exe" -m piper_tts.download_voices --data-dir "$env:USERPROFILE\.cache\aether\piper-voices" en_US-joe-medium en_US-kathleen-medium
+```
+
+Piper is GPL-3.0 software, separate from Aether's MIT code. The Joe and
+Kathleen voice model cards identify their training datasets as CC0 or another
+listed source; check the exact model and runtime
+terms before redistribution. See [third-party notices](THIRD_PARTY_NOTICES.md).
+
+Galileo browser chat's **Start local voice** uses the optional `local-speech`
+dependency (`pip install -e ".[local-speech]"`) and Vosk's separately downloaded
+[small US English model](https://alphacephei.com/vosk/models). Unpack
+`vosk-model-small-en-us-0.15` under `~/.cache/aether/`, or set
+`GALILEO_VOSK_MODEL_PATH` to an existing Vosk model directory before starting
+Galileo. The model currently supports US English; transcription can be inaccurate.
+The microphone starts only on request and stops when the user stops, leaves
+Chat, closes the page, or reaches 15 seconds. Audio is held in memory and sent
+only to the authenticated loopback server for local transcription; it is not
+stored or automatically submitted as a chat message. Review the transcript
+before sending. The first transcription may take longer while the model loads.
+
+With a vision-capable model selected, **Open camera** starts a preview only after
+camera permission is granted. **Take snapshot** adds a reviewable JPEG attachment
+and stops the camera; closing the camera, leaving Chat, or closing the page also
+stops it. The snapshot is sent to the local model and saved with the conversation
+only when the message is submitted. The browser may refuse camera access, and
+visual descriptions can be inaccurate.
 
 The **Camera** tab can periodically describe the Mac's camera view using the
 local `qwen3.5:4b` vision model. The camera is off until the user starts it;
@@ -755,7 +883,7 @@ The optional `aether_engine.ai_bridge.AetherLunaBridge` runs in offline simulati
 
 `aether_engine.ai_bridge.LocalAirGappedEngine` defaults to the official Qwen2.5-Coder-1.5B Q4_K_M GGUF at `models/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf`. Download the weights from [Qwen's official Hugging Face repository](https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF) if they are not already present; the approximately 1.1 GB GGUF files are excluded from Git. Install the optional backend with `python -m pip install -e ".[local-ai]"`, or set `AETHER_MODEL_PATH` to an alternate GGUF file. The engine loads the model on first inference and makes no network requests; vision inference is not supported by this text model.
 
-The local REST API is available with `python -m pip install -e ".[api]"`. Run the full API with `uvicorn app:app --reload` during development or `aether-server` for the packaged entry point. Both listen on `127.0.0.1:8000` by default. Loopback clients are trusted; non-loopback clients must send a matching `X-Aether-Token` header. Set a high-entropy `AETHER_API_TOKEN` in the server environment before binding Uvicorn to a network interface. An unset token denies remote requests. Set `AETHER_DATABASE_PATH` to select the SQLite database; otherwise the API uses the nearest project `.aether-engine.sqlite3`. Interactive OpenAPI docs are at `/docs`. The shared script is available at `/aether_client.js`; serving it does not automatically load it into a page or implement the dashboard and Copernicus endpoints it references.
+The local REST API is available with `python -m pip install -e ".[api]"`. Run the full API with `uvicorn aether_engine.server:app --reload` during development or `aether-server` for the packaged entry point. Both listen on `127.0.0.1:8000` by default. The separate `uvicorn app:app` entry point runs the workspace API instead. Loopback clients of the engine API are trusted; non-loopback clients must send a matching `X-Aether-Token` header. Set a high-entropy `AETHER_API_TOKEN` in the server environment before binding Uvicorn to a network interface. An unset token denies remote requests. Set `AETHER_DATABASE_PATH` to select the SQLite database; otherwise the engine API uses the nearest project `.aether-engine.sqlite3`. Interactive OpenAPI docs are at `/docs`. The shared script is available at `/aether_client.js`; serving it does not automatically load it into a page or implement the dashboard and Copernicus endpoints it references.
 
 Open `http://127.0.0.1:8000/monitor` for the main API's task panel.
 It lists, creates, completes and reopens real tasks in the API's selected database, refreshes every
@@ -1267,14 +1395,14 @@ panel explicitly reports that the comms backend is unavailable.
 
 This standalone launcher replaces the former FastAPI command-center dashboard;
 it no longer serves the task, event, diagnostics, backup, or local AI API routes.
-Use the separately documented `aether-server` or `uvicorn app:app` command for
+Use the separately documented `aether-server` or `uvicorn aether_engine.server:app` command for
 the Aether Engine REST API.
 
 The API exposes `GET /health`, `GET|POST /api/v1/tasks`, `PATCH /api/v1/tasks/{id}`, task `complete` and `reopen` actions, `GET|POST /api/v1/events`, `GET /api/v1/status`, `GET /api/v1/export`, `POST /api/v1/restore`, `POST /api/v1/backups`, backup-schedule `GET|POST|DELETE /api/v1/backups/schedule`, `GET /api/v1/doctor`, `POST /api/v1/unified/dispatch`,
 `GET /api/v1/unified/state`, and `GET /api/v1/unified/stream`. Local text
 generation remains at `POST /v1/chat/completions`, and the sample text
 processing route is `GET /process?input_data=...`. These routes are served by
-`aether-server` or `uvicorn app:app`, not by the standalone Historian dashboard.
+`aether-server` or `uvicorn aether_engine.server:app`, not by the standalone Historian dashboard.
 The task/event, status, export/restore, backup, schedule, and doctor endpoints
 call the same storage and maintenance logic as the CLI. Restore replacement
 creates a safety backup before replacing non-empty data. Backup and schedule
@@ -1374,8 +1502,10 @@ Create a PNG boundary visualization as a base64 data URI with
 NumPy and Matplotlib dependencies with
 `python -m pip install -e ".[spin-network-visualization]"`.
 
-The physics R&D lab exposes six bounded, closed-form-verified simulations as
-engine capabilities (`formula.physics-*`) and endpoints under
+The engine API exposes `GET /api/rnd/experiments` to discover its bounded
+physics simulations. Existing engine, calculator, and Galileo physics routes
+include six closed-form-verified simulations as engine capabilities
+(`formula.physics-*`) and endpoints under
 `POST /api/formulas/physics/`: `orbit` (RK4 two-body propagation checked
 against Kepler's laws and energy conservation), `projectile` (checked against
 the textbook drag-free solution), `relativity` (checked against the
@@ -1384,6 +1514,10 @@ steady state), `double-slit` (Fraunhofer fringes checked against
 `x = m*lambda*D/d`), and `grover` (two-qubit Grover search checked against the
 exact amplitude). Every response includes a `verification` section with the
 analytic reference and numeric error so agreement is reported, not assumed.
+The engine API additionally exposes `POST /api/formulas/physics/pendulum` for
+a small-angle, undamped pendulum, checked against harmonic motion. The
+projectile result includes 41 trajectory samples and schematic vectors. These
+are mathematical models, not physical measurements or construction plans.
 The QED bay adds two measured-physics flagships under `POST /api/formulas/qed/`:
 `g-factor` evaluates the universal perturbative QED series for the electron
 anomaly through five loops and verifies it against the measured value (the
@@ -1496,6 +1630,65 @@ with Fernet and requires an access token supplied by the caller. Install its
 dependency with `python -m pip install -e ".[secure-vault]"`. Its default
 encryption key is generated per instance; provide a securely stored Fernet key
 when encrypted payloads must remain decryptable across instances or restarts.
+For persistent local use, initialize both the encryption key and access token
+with `aether-vault-key init` below. The command provisions them in the OS
+credential store and creates an encrypted backup. Do not commit or log either
+credential. Keep the backup on separate protected media and its passphrase
+separate. Environment-based deployments can use
+`JesterShieldVault.from_environment()`, which reads
+`AETHER_JESTER_VAULT_KEY` and `AETHER_JESTER_VAULT_ACCESS_TOKEN`; provision both
+through the host's secret manager. Environment configuration alone is not a
+backup or key-recovery mechanism.
+
+For local development, `aether-vault-key` generates and stores the encryption
+key and access token in Windows Credential Manager, macOS Keychain, or Linux
+Secret Service and refuses unsupported or
+plaintext keyring backends. It prompts for a passphrase in the terminal; the
+passphrase must be at least 16 characters and is never accepted as a command
+argument. Treat that as a floor, not a strength target: use a unique,
+high-entropy phrase, preferably six or more randomly selected words. The
+backup uses Scrypt (N=2^17, r=8, p=1) and authenticated Fernet encryption. The
+backup file is created without overwriting an existing file; store it on
+separate protected media and keep its passphrase separately. The encrypted
+backup contains both credentials, so it can recover a vault when the original
+access token was never recorded or has been lost.
+
+For a local same-machine drill, create the ignored project folder first:
+
+```powershell
+python -m pip install -e ".[secure-vault]"
+New-Item -ItemType Directory -Force .private-keys | Out-Null
+aether-vault-key init --backup ".private-keys\jester-key.json"
+aether-vault-key verify --backup ".private-keys\jester-key.json"
+```
+
+For a real off-machine backup, choose a drive shown by `Get-Volume`, create a
+directory on it, and use that path instead. For example, replace `E:` below
+with the actual protected backup drive letter; the directory is created by
+this command:
+
+```powershell
+$backupDirectory = "E:\AetherSecureBackup"
+New-Item -ItemType Directory -Force $backupDirectory | Out-Null
+aether-vault-key backup --output "$backupDirectory\jester-key.json"
+aether-vault-key verify --backup "$backupDirectory\jester-key.json"
+```
+
+To test recovery in a separate Windows profile or machine, copy the encrypted
+backup there, install the secure-vault extra, and run:
+
+```powershell
+aether-vault-key restore --backup "<copied-backup-path>"
+aether-vault-key verify --backup "<copied-backup-path>"
+```
+
+Restore refuses to replace existing credentials unless `--replace` is
+explicitly provided. Local applications can load both credentials with
+`JesterShieldVault.from_keyring()`. Hosted services should use their managed
+secret store instead of a developer's OS keyring; provide both values through
+the `from_environment` path. A same-machine `.private-keys` drill does not
+replace the separate-media recovery test; complete that test before storing
+important data.
 
 `aether_engine.telemetry.SystemTelemetryLogger` records execution events to a private `aether_events.jsonl` file and asks the local `aethersystem-core` Ollama model to analyze events marked `EXCEPTION` or containing an `error` detail. Install its optional SDK with `python -m pip install -e ".[ollama]"`. Events are recorded before inference, so they remain available if Ollama is offline; analysis connects only to `127.0.0.1:11434`.
 

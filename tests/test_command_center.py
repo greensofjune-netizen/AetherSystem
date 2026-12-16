@@ -192,6 +192,8 @@ def test_dashboard_serves_latest_metrics_and_escapes_status(matrix):
             assert "<aether-hypothalamus>" in page
             assert 'src="/hypothalamus.js"' in page
             assert 'href="/hypothalamus.css"' in page
+            assert "aether-motion-change" in page
+            assert "aether-motion-request" in page
             assert "color-scheme:dark" in page
             assert "transition:all" not in page
             assert "document.hidden || artsTelemetryInFlight" in page
@@ -208,6 +210,10 @@ def test_dashboard_serves_latest_metrics_and_escapes_status(matrix):
             assert "<h1>AetherSystem</h1>" in page
             assert "Local operations dashboard | simulated metrics" in page
             assert '<span class="badge-label">Simulation</span>' in page
+            with urlopen(f"http://127.0.0.1:{server.server_port}/hypothalamus.js") as script_response:
+                hypothalamus_script = script_response.read().decode("utf-8")
+            assert "aether-motion-change" in hypothalamus_script
+            assert "aether-motion-request" in hypothalamus_script
             assert "AetherSystem // Copernicus" not in page
             assert "[HISTORIAN MASTER]" not in page
     finally:
