@@ -405,7 +405,6 @@ export default defineConfig({
   server: {
     // (b) Preview compatibility — let the webview iframe / forwarded host load the app.
     host: true,          // bind 0.0.0.0 so the webview / port-forwarder can reach it
-    allowedHosts: true,  // dev-only: don't 403-block the webview / forwarded origin
     strictPort: false,   // let the preview bind a free port if the default is taken
     // (a) Proxy /api to the Functions host.
     proxy: {
@@ -430,7 +429,7 @@ export default defineConfig({
 }
 ```
 
-> For Angular, serve with host binding + host-check disabled so preview iframe loads (`ng serve --host 0.0.0.0 --disable-host-check`, or equivalent `serve` options in `angular.json`). For Next.js, bind all interfaces (`next dev -H 0.0.0.0`). Goal matches Vite's `host: true` + `allowedHosts: true`.
+> For Angular and Next.js, bind to the interface the preview needs while retaining host validation. For Vite, retain its default host checks; if forwarding requires an additional hostname, allow only that exact trusted hostname. Never disable host validation.
 
 > **Do NOT frame-bust the dev server.** Never send `X-Frame-Options` from dev server or add a `<meta http-equiv="Content-Security-Policy" content="… frame-ancestors …">` to `index.html`. These allow normal browser loading but block preview webview iframe embedding: "works in my browser, blank in the preview."
 

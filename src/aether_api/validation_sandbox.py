@@ -311,7 +311,8 @@ def _container_command(
         "--cap-drop", "ALL",
         "--security-opt", "no-new-privileges",
         "--tmpfs", "/tmp:rw,noexec,nosuid,size=64m",
-        "--mount", f"type=bind,source={sandbox_directory.resolve()},target=/workspace,readonly",
+        "--tmpfs", "/workspace:rw,nosuid,nodev,size=256m,uid=65534,gid=65534",
+        "--mount", f"type=bind,source={sandbox_directory.resolve()},target=/input,readonly",
         "--workdir", "/workspace",
         "--user", "65534:65534",
         "--env", "HOME=/tmp",
@@ -332,7 +333,16 @@ def _container_command(
             "--mount",
             f"type=bind,source={(dependency_directory / 'node_modules').resolve()},target=/workspace/node_modules,readonly",
         ])
-    args.extend([image, *command])
+    args.extend(
+        [
+            image,
+            "sh",
+            "-c",
+            "find /input -mindepth 1 -maxdepth 1 ! -name node_modules -exec cp -a {} /workspace/ \\; && exec \"$@\"",
+            "validation-runner",
+            *command,
+        ]
+    )
     return args
 
 

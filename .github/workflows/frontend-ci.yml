@@ -20,6 +20,8 @@ jobs:
           node-version-file: quantum-lab/.nvmrc
           cache: npm
           cache-dependency-path: frontend/aether-web/package-lock.json
+      - name: Test debug console status bar extension
+        run: node --test .vscode/debug-console-control/extension.test.cjs
       - name: Install dependencies
         working-directory: frontend/aether-web
         run: npm ci

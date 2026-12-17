@@ -84,11 +84,10 @@ Point dev server `/api` proxy at Step 2 backend host.
 export default defineConfig({
   server: {
     host: true,          // preserve preview compatibility (webview iframe / forwarded host)
-    allowedHosts: true,  // dev-only: don't 403-block the webview / forwarded origin
     strictPort: false,
     proxy: { '/api': { target: 'http://localhost:7071', changeOrigin: true } },
   },
 });
 ```
 
-**Keep** scaffold `host` / `allowedHosts` / `strictPort` settings; they support webview iframe + forwarded (remote / Codespaces) hosts. Add only `proxy`. For other frameworks use equivalent proxy config (Next.js `rewrites`, Angular `proxy.conf.json`). Match target to artifact backend port.
+**Keep** scaffold `host` / `strictPort` settings and Vite's default host validation; they support webview iframe + forwarded (remote / Codespaces) hosts without disabling DNS-rebinding protection. If needed, allow only the exact trusted hostname. Add only `proxy`. For other frameworks use equivalent proxy config (Next.js `rewrites`, Angular `proxy.conf.json`). Match target to artifact backend port.

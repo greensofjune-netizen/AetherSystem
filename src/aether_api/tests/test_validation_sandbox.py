@@ -230,6 +230,31 @@ class ValidationCommandTests(unittest.TestCase):
         self.assertFalse(any("docker.sock" in value for value in command))
         self.assertFalse(any(value.startswith(("AZURE_", "AETHER_CF_ACCESS_")) for value in environment))
 
+    def test_validation_uses_writable_copy_and_preserves_read_only_snapshot(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            command = validation_sandbox._container_command(
+                Path(directory),
+                "runner:local",
+                ["node", "/opt/aether-validation-runner.mjs", "build", "/workspace"],
+                "TypeScript 24",
+                None,
+            )
+
+        tmpfs_values = [
+            command[index + 1]
+            for index, value in enumerate(command[:-1])
+            if value == "--tmpfs"
+        ]
+        workspace_tmpfs = next(value for value in tmpfs_values if value.startswith("/workspace:"))
+        input_mount = next(value for value in command if "target=/input" in value)
+        copy_command = next(value for value in command if value.startswith("find /input"))
+
+        self.assertIn("rw", workspace_tmpfs)
+        self.assertIn("readonly", input_mount)
+        self.assertIn("-name node_modules", copy_command)
+        self.assertIn("exec \"$@\"", copy_command)
+        self.assertIn("/workspace", command)
+
     def test_timed_out_container_is_removed(self) -> None:
         commands: list[list[str]] = []
 

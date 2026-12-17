@@ -126,6 +126,33 @@ def test_runner_rejects_replayed_nonce(monkeypatch) -> None:
     assert replay.status_code == 401
 
 
+def test_runner_retains_nonce_for_entire_future_timestamp_window(monkeypatch) -> None:
+    monkeypatch.setenv("AETHER_VALIDATION_RUNNER_SECRET", TEST_SECRET)
+    now = [1_000.0]
+    monkeypatch.setattr(runner_service.time, "time", lambda: now[0])
+    payload = {"files": {"sample.py": "pass"}, "runtime": "Python 3.15", "checks": ["test"]}
+    body = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    timestamp = str(int(now[0] + 30))
+    nonce = secrets.token_urlsafe(24)
+    digest = hashlib.sha256(body).hexdigest()
+    signed_value = f"{timestamp}.{nonce}./validation.{digest}".encode("ascii")
+    signature = hmac.new(TEST_SECRET.encode("utf-8"), signed_value, hashlib.sha256).hexdigest()
+    headers = {
+        "Content-Type": "application/json",
+        "X-Aether-Runner-Timestamp": timestamp,
+        "X-Aether-Runner-Nonce": nonce,
+        "X-Aether-Runner-Signature": signature,
+    }
+
+    with patch.object(runner_service, "run_workspace_checks", return_value=(True, "tests passed")):
+        first = client.post("/validation", content=body, headers=headers)
+        now[0] = 1_301.0
+        replay = client.post("/validation", content=body, headers=headers)
+
+    assert first.status_code == 200
+    assert replay.status_code == 401
+
+
 def test_runner_fails_closed_when_secret_is_missing(monkeypatch) -> None:
     monkeypatch.delenv("AETHER_VALIDATION_RUNNER_SECRET", raising=False)
     response = _signed_request("/validation", {"files": {}, "runtime": "Python 3.15", "checks": ["test"]})

@@ -79,7 +79,7 @@ def _verify_request(request: Request, body: bytes) -> None:
             del _SEEN_NONCES[key]
         if nonce in _SEEN_NONCES:
             raise HTTPException(status_code=401, detail="Runner request is not authorized.")
-        _SEEN_NONCES[nonce] = now + MAX_CLOCK_SKEW_SECONDS
+        _SEEN_NONCES[nonce] = now + 2 * MAX_CLOCK_SKEW_SECONDS + 1
 
 
 async def _read_authorized_payload(request: Request) -> Any:

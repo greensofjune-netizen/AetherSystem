@@ -52,6 +52,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v7.0.1
+      - name: Build workspace controller image
+        run: docker build --file services/workspace-controller/Dockerfile --tag aether-workspace-controller:test services/workspace-controller
       - name: Set up Python
         uses: actions/setup-python@v7.1.0
         with:

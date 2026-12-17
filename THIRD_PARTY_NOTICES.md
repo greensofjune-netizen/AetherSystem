@@ -26,13 +26,19 @@ The guidance and its installation lock file are local developer tools, excluded
 from the source-and-CLI release commit and Python distributions. The retained
 local license is not a bundled dependency of Aether.
 
-## Generated agent bundle
+## Microsoft Azure agent materials
 
-The local `.github/agents/` bundle includes Microsoft-authored files identifying
-an MIT license, but its complete upstream source and accompanying license notice
-have not been verified. It is excluded from commits and source distributions
-until its provenance and redistribution terms are reviewed. This exclusion does
-not remove the local files.
+The Azure agent files under `.github/agents/azure-debug-generate/`,
+`.github/agents/azure-debug-plan/`, `.github/agents/azure-deploy/`,
+`.github/agents/azure-project-integrate/`, `.github/agents/azure-project-plan/`,
+`.github/agents/azure-project-scaffold/`, `.github/agents/shared-references/`,
+and `.github/agents/azure-deploy.agent.md` are adapted from
+[microsoft/vscode-azureresourcegroups](https://github.com/microsoft/vscode-azureresourcegroups/tree/8243a07a5728974b85abb959bba051c2bacbabe9/resources/agents)
+at commit `8243a07a5728974b85abb959bba051c2bacbabe9`. The upstream repository's
+MIT license and Microsoft copyright notice are retained in
+`.github/agents/LICENSE.md`. Aether-specific edits remain subject to the
+upstream license terms. The local `.github/agents/task.agent.md` and `.version`
+are not represented as upstream files.
 
 ## Dependencies, tools, and models
 

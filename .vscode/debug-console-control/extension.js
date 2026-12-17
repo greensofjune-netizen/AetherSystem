@@ -5,10 +5,7 @@ function sessionSummary(session) {
     return `Active debug session: ${session.name} (${session.type})`;
   }
 
-  const runningCount = vscode.debug.sessions.length;
-  return runningCount
-    ? `${runningCount} debug session(s) running; none is active`
-    : 'No active debug session';
+  return 'No active debug session';
 }
 
 function activate(context) {
