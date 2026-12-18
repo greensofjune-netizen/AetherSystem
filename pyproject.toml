@@ -36,7 +36,7 @@ dev = ["build>=1.2.2", "httpx>=0.28.1", "mypy>=2.4.1", "numpy>=2.4.6", "pandas>=
 build = ["pyinstaller>=6.22.3"]
 local-ai = ["llama-cpp-python>=0.3.36"]
 local-speech = ["vosk>=0.3.45,<0.4"]
-api = ["ephem>=4.2.1", "fastapi>=0.162.5", "pandas>=3.1.1", "pydantic>=2.14.3", "skyfield>=1.55", "uvicorn>=0.54.0"]
+api = ["ephem>=4.2.1", "fastapi>=0.162.5", "pandas>=3.1.1", "pydantic>=2.14.3", "PyJWT[crypto]>=2.10.1,<3", "SQLAlchemy>=2.0.36", "skyfield>=1.55", "uvicorn>=0.54.0"]
 calculator-api = ["fastapi>=0.162.5", "numpy>=2.4.6", "pydantic>=2.14.3", "uvicorn>=0.54.0"]
 behavioral-demo = ["torch>=2.15.0"]
 command-center = ["numpy>=2.4.6", "pandas>=3.1.1", "skyfield>=1.55"]

@@ -23,6 +23,16 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    # Preserve existing completed previews as failed results instead of
+    # allowing a database constraint or batch table copy to reject downgrade.
+    op.execute(
+        sa.text(
+            "UPDATE preview_jobs "
+            "SET status = 'failed', "
+            "result_summary = 'Downgrade: completed preview preflight result removed' "
+            "WHERE status = 'completed'"
+        )
+    )
     op.drop_column("preview_jobs", "result_summary")
     with op.batch_alter_table("preview_jobs") as batch_op:
         batch_op.drop_constraint("ck_preview_jobs_status", type_="check")

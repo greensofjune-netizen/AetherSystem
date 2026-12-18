@@ -173,13 +173,17 @@ class IsolatedRunnerCallbackTests(unittest.TestCase):
 
     def test_api_404_is_classified_as_stale_work(self) -> None:
         error = urllib.error.HTTPError("http://localhost/missing", 404, "Not Found", {}, None)
-        with patch.object(function_app.urllib.request, "urlopen", side_effect=error):
+        opener = MagicMock()
+        opener.open.side_effect = error
+        with patch.object(function_app.urllib.request, "build_opener", return_value=opener):
             with self.assertRaises(function_app.WorkerApiResourceNotFound):
                 function_app._api_request("/missing", "token")
 
     def test_api_server_errors_remain_retryable(self) -> None:
         error = urllib.error.HTTPError("http://localhost/error", 503, "Unavailable", {}, None)
-        with patch.object(function_app.urllib.request, "urlopen", side_effect=error):
+        opener = MagicMock()
+        opener.open.side_effect = error
+        with patch.object(function_app.urllib.request, "build_opener", return_value=opener):
             with self.assertRaisesRegex(RuntimeError, "worker API callback failed"):
                 function_app._api_request("/error", "token")
 
@@ -222,6 +226,33 @@ class IsolatedRunnerCallbackTests(unittest.TestCase):
             api_request.call_args_list[1].args[2],
             {"success": True, "summary": "lint passed; test passed"},
         )
+
+    def test_validation_trigger_reports_terminal_runner_failure(self) -> None:
+        files = {"src/main.py": "print('hello')"}
+        message = QueueMessage({"runId": "run-1", "token": "test-token"})
+        with (
+            patch.object(function_app, "_api_request", side_effect=[
+                {
+                    "runId": "run-1",
+                    "status": "running",
+                    "runtime": "Python 3.15",
+                    "checks": ["lint", "test"],
+                    "files": files,
+                },
+                {"runId": "run-1", "status": "failed"},
+            ]) as api_request,
+            patch.object(
+                function_app,
+                "_validation_runner_request",
+                side_effect=RuntimeError("isolated runner unavailable"),
+            ),
+        ):
+            self.assertIsNone(function_app.validation_preflight(message))
+
+        self.assertEqual(api_request.call_args_list[1].args[2], {
+            "success": False,
+            "summary": "isolated runner unavailable",
+        })
 
     def test_preview_trigger_runs_snapshot_in_isolated_runner(self) -> None:
         snapshot = {"index.html": "<html><body>ok</body></html>"}

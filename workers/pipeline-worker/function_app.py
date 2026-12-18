@@ -62,8 +62,9 @@ def _api_request(path: str, token: str, body: dict[str, object] | None = None) -
         method="GET" if encoded is None else "POST",
     )
     try:
-        open_request = urllib.request.build_opener(_RejectRedirects()).open if client_id else urllib.request.urlopen
-        with open_request(request, timeout=15) as response:
+        with urllib.request.build_opener(_RejectRedirects()).open(
+            request, timeout=15
+        ) as response:
             payload = json.loads(response.read(1_048_577))
     except urllib.error.HTTPError as error:
         try:
@@ -214,14 +215,17 @@ def validation_preflight(message: func.QueueMessage) -> None:
         run = _api_request(f"/api/internal/validation-runs/{run_id}/claim", token)
         if run.get("status") in {"completed", "failed"}:
             return
-        result = _validation_runner_request(
-            "/validation",
-            {
-                "files": run.get("files"),
-                "runtime": run.get("runtime"),
-                "checks": run.get("checks"),
-            },
-        )
+        try:
+            result = _validation_runner_request(
+                "/validation",
+                {
+                    "files": run.get("files"),
+                    "runtime": run.get("runtime"),
+                    "checks": run.get("checks"),
+                },
+            )
+        except RuntimeError as error:
+            result = {"success": False, "summary": str(error)[:1000]}
         _api_request(
             f"/api/internal/validation-runs/{run_id}/result",
             token,
