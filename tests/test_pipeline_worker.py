@@ -120,9 +120,18 @@ def test_validation_worker_fails_closed_without_running_project_code(monkeypatch
 
     monkeypatch.setattr(function_app, "_api_request", fake_request)
 
-    with pytest.raises(RuntimeError, match="isolated validation runner is not configured"):
-        function_app.validation_preflight(QueueMessage({"runId": "run-1", "token": "secret-once"}))
+    function_app.validation_preflight(
+        QueueMessage({"runId": "run-1", "token": "secret-once"})
+    )
 
     assert calls == [
         ("/api/internal/validation-runs/run-1/claim", "secret-once", None),
+        (
+            "/api/internal/validation-runs/run-1/result",
+            "secret-once",
+            {
+                "success": False,
+                "summary": "The isolated validation runner is not configured.",
+            },
+        ),
     ]
