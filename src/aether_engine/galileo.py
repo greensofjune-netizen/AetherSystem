@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import binascii
 import builtins
 import hmac
 import ipaddress
@@ -11,10 +12,12 @@ import logging
 import os
 import secrets
 import sqlite3
+import subprocess
 import sys
 from collections.abc import Sequence
 from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
+from importlib import import_module
 from pathlib import Path
 from threading import Event, Lock, Thread
 from typing import Any, Iterator, Literal
@@ -61,6 +64,7 @@ from .multimodal import (
     validate_image_batch,
 )
 from .propulsion_matrix import KineticPropulsionArchive
+from .recovery_drills import recovery_drill_catalog
 from .request_telemetry import install_request_telemetry
 from .round_table import MAX_QUESTION_CHARACTERS, convene_round_table
 from .voice_style import VOICE_STYLE
@@ -68,6 +72,40 @@ from .voice_style import VOICE_STYLE
 LOGGER = logging.getLogger(__name__)
 ollama_provider = OllamaProvider()
 DEFAULT_MODEL = DEFAULT_LOCAL_MODEL
+
+
+def synthesize_local_speech(text: str, rate: float, voice: str = "galileo") -> bytes:
+    cache = Path.home() / ".cache" / "aether"
+    executable = cache / "piper-voice" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    model_name = "en_US-kathleen-medium.onnx" if voice == "darma" else "en_US-joe-medium.onnx"
+    model = cache / "piper-voices" / model_name
+    if not executable.is_file() or not model.is_file() or not model.with_suffix(".onnx.json").is_file():
+        raise HTTPException(503, "Local neural voice is not installed.")
+    program = (
+        "import io,json,sys,wave; from piper_tts import PiperVoice,SynthesisConfig; "
+        "data=json.load(sys.stdin); output=io.BytesIO(); "
+        "voice=PiperVoice.load(sys.argv[1]); wav=wave.open(output,'wb'); "
+        "voice.synthesize_wav(data['text'],wav,syn_config=SynthesisConfig(length_scale=1/data['rate'])); "
+        "wav.close(); sys.stdout.buffer.write(output.getvalue())"
+    )
+    try:
+        result = subprocess.run(
+            [str(executable), "-c", program, str(model)],
+            input=json.dumps({"text": text, "rate": rate}).encode("utf-8"),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            timeout=90,
+            check=True,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0,
+        )
+    except (OSError, subprocess.SubprocessError) as error:
+        LOGGER.warning("Local speech synthesis failed: %s", type(error).__name__)
+        raise HTTPException(503, "Local neural voice could not speak.") from error
+    if not result.stdout.startswith(b"RIFF") or len(result.stdout) < 44:
+        raise HTTPException(503, "Local neural voice returned invalid audio.")
+    return result.stdout
+
+
 MAX_CHAT_REQUEST_BYTES = 8_500_000
 MAX_WORKSPACE_IMPORT_BYTES = 1_500_000
 MAX_CONVERSATION_IMAGE_BYTES = 16_000_000
@@ -138,7 +176,7 @@ class ConversationStore:
             raise ValueError("Galileo database cannot be a symlink.")
         with self.connection() as connection:
             version = connection.execute("PRAGMA user_version").fetchone()[0]
-            if version > 2:
+            if version > 3:
                 raise ValueError("Galileo database was created by a newer version.")
             connection.executescript(
                 """
@@ -149,7 +187,9 @@ class ConversationStore:
                     id INTEGER PRIMARY KEY, conversation_id TEXT NOT NULL
                         REFERENCES conversations(id) ON DELETE CASCADE,
                     role TEXT NOT NULL CHECK(role IN ('user', 'assistant')),
-                    content TEXT NOT NULL
+                    content TEXT NOT NULL,
+                    companion TEXT NOT NULL DEFAULT 'galileo'
+                        CHECK(companion IN ('galileo', 'darma'))
                 );
                 CREATE TABLE IF NOT EXISTS message_images (
                     message_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
@@ -164,9 +204,20 @@ class ConversationStore:
                     content TEXT NOT NULL,
                     created_at TEXT NOT NULL
                 );
-                PRAGMA user_version = 2;
+                PRAGMA user_version = 3;
                 """
             )
+            if version < 3:
+                message_columns = {
+                    row[1]
+                    for row in connection.execute("PRAGMA table_info(messages)")
+                }
+                if "companion" not in message_columns:
+                    connection.execute(
+                        "ALTER TABLE messages ADD COLUMN companion TEXT NOT NULL "
+                        "DEFAULT 'galileo' CHECK(companion IN ('galileo', 'darma'))"
+                    )
+                connection.execute("PRAGMA user_version = 3")
 
     @contextmanager
     def connection(self) -> Iterator[sqlite3.Connection]:
@@ -234,7 +285,7 @@ class ConversationStore:
                 raise HTTPException(404, "Conversation not found.")
             conversation = dict(row)
             messages = connection.execute(
-                "SELECT id, role, content FROM messages WHERE conversation_id = ? "
+                "SELECT id, role, content, companion FROM messages WHERE conversation_id = ? "
                 "ORDER BY id",
                 (identifier,),
             )
@@ -249,6 +300,7 @@ class ConversationStore:
                     {
                         "role": message["role"],
                         "content": message["content"],
+                        "companion": message["companion"] if message["role"] == "assistant" else None,
                         "images": [
                             {
                                 "name": image["name"],
@@ -278,6 +330,7 @@ class ConversationStore:
         assistant: str,
         title: str,
         images: Sequence[ImageAttachment] | None = None,
+        companion: Literal["galileo", "darma"] = "galileo",
     ) -> dict[str, Any]:
         with self.connection() as connection:
             cursor = connection.execute(
@@ -302,9 +355,9 @@ class ConversationStore:
                     ),
                 )
             connection.execute(
-                "INSERT INTO messages(conversation_id, role, content) "
-                "VALUES (?, 'assistant', ?)",
-                (identifier, assistant),
+                "INSERT INTO messages(conversation_id, role, content, companion) "
+                "VALUES (?, 'assistant', ?, ?)",
+                (identifier, assistant, companion),
             )
             connection.execute(
                 "UPDATE conversations SET title = ?, updated_at = ? WHERE id = ?",
@@ -424,6 +477,7 @@ class MessageCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     message: str = Field(min_length=1, max_length=8000)
     model: str = Field(default=DEFAULT_MODEL, min_length=1, max_length=200)
+    assistant: Literal["galileo", "darma"] = "galileo"
     attachments: list[Attachment] = Field(default_factory=list, max_length=10)
     images: list[ImageAttachment] = Field(default_factory=list, max_length=4)
     include_history: bool = Field(default=False, strict=True)
@@ -442,6 +496,19 @@ class MessageCreate(BaseModel):
 class PerceptionFrame(BaseModel):
     model_config = ConfigDict(extra="forbid")
     image: ImageAttachment
+
+
+class LocalSpeechAudio(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    pcm: str = Field(min_length=4, max_length=1_920_000)
+    sample_rate: int = Field(ge=8000, le=48000, strict=True)
+
+
+class LocalSpeechText(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    text: str = Field(min_length=1, max_length=2000)
+    rate: float = Field(default=0.9, ge=0.7, le=1.2, allow_inf_nan=False)
+    voice: Literal["galileo", "darma"] = "galileo"
 
 
 class PerceptionFeedback(BaseModel):
@@ -464,7 +531,9 @@ class DarmaEvaluationRequest(BaseModel):
 class RoundTableRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     model: str = Field(min_length=1, max_length=200)
-    question: str = Field(min_length=1, max_length=MAX_QUESTION_CHARACTERS)
+    question: str = Field(default="", max_length=MAX_QUESTION_CHARACTERS)
+    open_agenda: bool = Field(default=False, strict=True)
+    balanced: bool = Field(default=False, strict=True)
 
 
 class GenesisPositionRequest(BaseModel):
@@ -593,7 +662,7 @@ def create_app(
             "default-src 'none'; script-src 'self'; style-src 'self'; "
             "connect-src 'self' https://api.open-meteo.com "
             "https://geocoding-api.open-meteo.com; img-src 'self' blob:; "
-            "frame-src 'self'; "
+            "media-src 'self' blob:; frame-src 'self'; "
             "frame-ancestors 'self'; base-uri 'none'; form-action 'none'"
         )
         return response
@@ -672,6 +741,71 @@ def create_app(
     @app.get("/api/model/status")
     def model_status() -> dict[str, str]:
         return dict(app.state.model_status)
+
+    @app.get("/api/recovery-drills")
+    def recovery_drill_toolbox() -> dict[str, Any]:
+        return {
+            "protocol_version": 1,
+            "protocols": recovery_drill_catalog(),
+            "mode": "read-only-planning",
+            "actions_executed": False,
+            "limitations": [
+                "Darma chat has no callable tools or write access.",
+                "Assignment and evidence recording require the authenticated R&D operator workflow.",
+                "A recorded completion is not independent verification or hardware certification.",
+            ],
+        }
+
+    local_speech_lock = Lock()
+    local_speech_model: Any = None
+
+    @app.post("/api/speech/transcribe")
+    def transcribe_local_speech(entry: LocalSpeechAudio) -> dict[str, str]:
+        nonlocal local_speech_model
+        try:
+            audio = base64.b64decode(entry.pcm, validate=True)
+        except (binascii.Error, ValueError) as error:
+            raise HTTPException(422, "Invalid audio data.") from error
+        if not audio or len(audio) % 2 or len(audio) > entry.sample_rate * 2 * 15:
+            raise HTTPException(422, "Audio must be mono 16-bit PCM, up to 15 seconds.")
+        try:
+            vosk = import_module("vosk")
+        except ImportError as error:
+            raise HTTPException(503, "Local speech recognition is not installed.") from error
+        model_path = Path(
+            os.environ.get(
+                "GALILEO_VOSK_MODEL_PATH",
+                str(Path.home() / ".cache" / "aether" / "vosk-model-small-en-us-0.15"),
+            )
+        ).expanduser()
+        if not model_path.is_dir():
+            raise HTTPException(503, "Local speech recognition model is not installed.")
+        try:
+            with local_speech_lock:
+                if local_speech_model is None:
+                    vosk.SetLogLevel(-1)
+                    local_speech_model = vosk.Model(str(model_path))
+                recognizer = vosk.KaldiRecognizer(local_speech_model, entry.sample_rate)
+                segments = []
+                if recognizer.AcceptWaveform(audio):
+                    segments.append(json.loads(recognizer.Result()).get("text", ""))
+                segments.append(json.loads(recognizer.FinalResult()).get("text", ""))
+        except (RuntimeError, ValueError, OSError) as error:
+            LOGGER.warning("Local speech recognition failed: %s", type(error).__name__)
+            raise HTTPException(503, "Local speech recognition failed.") from error
+        return {"text": " ".join(str(segment).strip() for segment in segments if segment).strip()}
+
+    synthesis_lock = Lock()
+
+    @app.post("/api/speech/synthesize")
+    def synthesize_speech(entry: LocalSpeechText) -> Response:
+        if not synthesis_lock.acquire(blocking=False):
+            raise HTTPException(429, "Local speech synthesis is busy.")
+        try:
+            audio = synthesize_local_speech(entry.text, entry.rate, entry.voice)
+        finally:
+            synthesis_lock.release()
+        return Response(content=audio, media_type="audio/wav")
 
     @app.get("/api/perception/feedback")
     def perception_feedback() -> list[dict[str, Any]]:
@@ -873,10 +1007,20 @@ def create_app(
                 "Conversation exceeds the context limit. Start a new chat; "
                 "the saved conversation remains available.",
             )
-        propulsion_context = KineticPropulsionArchive().context_for_message(
-            entry.message
+        if entry.assistant == "darma" and aristotle_project is not None:
+            raise HTTPException(422, "Darma mode is not available in Aristotle chat.")
+        propulsion_context = (
+            KineticPropulsionArchive().context_for_message(entry.message)
+            if entry.assistant == "galileo" else ""
         )
         system_prompt = ARISTOTLE_SYSTEM_PROMPT if aristotle_project is not None else SYSTEM_PROMPT
+        if entry.assistant == "darma":
+            from .darma_evaluation import RuntimeDarmaResponder
+            from .empathy_adaptive_agent import EmpathyAdaptivePrototype
+
+            system_prompt = EmpathyAdaptivePrototype(
+                RuntimeDarmaResponder(runtime, entry.model, use_policy_prompt=True)
+            ).system_prompt
         if aristotle_project is not None:
             from .aristotle import matrix_agent_context
 
@@ -991,7 +1135,7 @@ def create_app(
             if cancellation.is_set():
                 raise HTTPException(409, "Response stopped; no exchange was saved.")
             updated = store.save_exchange(
-                identifier, content, response, title, entry.images
+                identifier, content, response, title, entry.images, entry.assistant
             )
             active_chats.pop(identifier, None)
         if entry.model.strip() == default_model:
@@ -1074,6 +1218,8 @@ def create_app(
                 entry.model,
                 entry.question,
                 max_output_tokens=config.max_output_tokens,
+                open_agenda=entry.open_agenda,
+                balanced=entry.balanced,
             )
         except (EngineNotReadyError, OllamaProviderError) as error:
             raise HTTPException(503, str(error)) from error

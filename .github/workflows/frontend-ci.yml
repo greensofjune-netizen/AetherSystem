@@ -8,6 +8,30 @@ permissions:
   contents: read
 
 jobs:
+  aether-web:
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: quantum-lab/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/aether-web/package-lock.json
+      - name: Test debug console status bar extension
+        run: node --test .vscode/debug-console-control/extension.test.cjs
+      - name: Install dependencies
+        working-directory: frontend/aether-web
+        run: npm ci
+      - name: Test Aether Web
+        working-directory: frontend/aether-web
+        run: npm test
+      - name: Build Aether Web
+        working-directory: frontend/aether-web
+        run: npm run build
+
   frontend:
     timeout-minutes: 25
     runs-on: ubuntu-latest

@@ -1,0 +1,108 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "node",
+      "request": "attach",
+      "name": "Containers: Attach to Node",
+      "remoteRoot": "/usr/src/app"
+    },
+    {
+      "command": "npm start",
+      "name": "Run npm start",
+      "request": "launch",
+      "type": "node-terminal"
+    },
+    {
+      "name": "Attach to Chrome",
+      "port": 9222,
+      "request": "attach",
+      "type": "chrome",
+      "webRoot": "${workspaceFolder}"
+    },
+    {
+      "name": "Aether API (debug)",
+      "type": "debugpy",
+      "request": "attach",
+      "connect": {
+        "host": "127.0.0.1",
+        "port": 9092
+      },
+      "justMyCode": true,
+      "preLaunchTask": "aether-api: uvicorn start"
+    },
+    {
+      "name": "Workspace Controller (debug)",
+      "type": "debugpy",
+      "request": "attach",
+      "connect": {
+        "host": "127.0.0.1",
+        "port": 9093
+      },
+      "justMyCode": true,
+      "preLaunchTask": "workspace-controller: uvicorn start"
+    },
+    {
+      "name": "Pipeline Worker (debug)",
+      "type": "debugpy",
+      "request": "attach",
+      "connect": {
+        "host": "127.0.0.1",
+        "port": 9091
+      },
+      "justMyCode": true,
+      "preLaunchTask": "pipeline-worker: func host start"
+    },
+    {
+      "name": "Validation Runner (debug)",
+      "type": "debugpy",
+      "request": "attach",
+      "connect": {
+        "host": "127.0.0.1",
+        "port": 9090
+      },
+      "justMyCode": true,
+      "preLaunchTask": "validation-runner: start"
+    },
+    {
+      "name": "Aether Web (debug)",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:5174",
+      "webRoot": "${workspaceFolder}/frontend/aether-web",
+      "preLaunchTask": "aether-web: dev"
+    },
+    {
+      "name": "Web (debug)",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:5173",
+      "webRoot": "${workspaceFolder}/services/web",
+      "preLaunchTask": "web: dev"
+    },
+    {
+      "name": "Attach to Python Functions",
+      "type": "debugpy",
+      "request": "attach",
+      "connect": {
+        "host": "localhost",
+        "port": 9091
+      },
+      "preLaunchTask": "func: host start"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Debug All Services",
+      "configurations": [
+        "Aether API (debug)",
+        "Workspace Controller (debug)",
+        "Pipeline Worker (debug)",
+        "Aether Web (debug)",
+        "Web (debug)"
+      ],
+      "preLaunchTask": "debug-all-services: start",
+      "stopAll": true
+    }
+  ]
+}

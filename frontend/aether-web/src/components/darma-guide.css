@@ -1,0 +1,37 @@
+.darma-guide { position:fixed; z-index:40; right:22px; bottom:22px; }
+.darma-trigger { display:flex; align-items:center; gap:9px; min-width:178px; height:58px; padding:6px 10px 6px 6px; border:1px solid var(--app-border); border-radius:8px; color:var(--app-text); background:var(--app-surface); box-shadow:0 14px 38px rgba(15,23,42,.18); cursor:pointer; animation:darma-arrive .7s cubic-bezier(.2,.8,.2,1) both; }
+.darma-trigger>svg { width:18px; color:var(--app-accent); }
+.darma-trigger-portrait { position:relative; width:44px; height:44px; flex:none; }
+.darma-trigger-portrait img { width:44px; height:44px; border-radius:7px; object-fit:cover; object-position:center 35%; }
+.darma-trigger-portrait>span { position:absolute; right:-2px; bottom:-2px; width:10px; height:10px; border:2px solid var(--app-surface); border-radius:50%; background:#25a55a; box-shadow:0 0 10px rgba(37,165,90,.7); }
+.darma-trigger-copy { display:flex; flex-direction:column; align-items:flex-start; flex:1; line-height:1.1; }
+.darma-trigger-copy small { margin-top:4px; color:var(--app-muted); }
+.darma-panel { width:min(340px,calc(100vw - 32px)); max-height:calc(100dvh - 44px); overflow-y:auto; padding:14px; border:1px solid var(--app-border); border-radius:8px; background:var(--app-surface); box-shadow:0 22px 60px rgba(15,23,42,.28); animation:darma-arrive .35s cubic-bezier(.2,.8,.2,1) both; }
+.darma-panel-header { display:grid; grid-template-columns:1fr auto auto; align-items:center; gap:8px; }
+.darma-panel-header>div { display:flex; flex-direction:column; }
+.darma-panel-header>div span { color:var(--app-muted); font-size:11px; }
+.darma-stage { position:relative; display:grid; place-items:center; height:132px; margin:12px 0 8px; overflow:hidden; border:1px solid var(--app-border); border-radius:7px; background:linear-gradient(145deg,color-mix(in srgb,var(--app-accent) 12%,var(--app-sunken)),var(--app-sunken)); }
+.darma-stage img { position:relative; z-index:2; width:82px; height:82px; border:3px solid rgba(255,255,255,.82); border-radius:50%; object-fit:cover; object-position:center 35%; box-shadow:0 12px 28px rgba(15,23,42,.22); animation:darma-breathe 3.8s ease-in-out infinite; }
+.darma-halo { position:absolute; width:118px; height:118px; border:1px solid color-mix(in srgb,var(--app-accent) 55%,transparent); border-radius:50%; animation:darma-halo 5s linear infinite; }
+.darma-live-dot { position:absolute; z-index:3; right:calc(50% - 48px); bottom:24px; width:10px; height:10px; border:2px solid var(--app-surface); border-radius:50%; background:#25a55a; }
+.darma-stage.is-speaking img { animation:darma-speak .42s ease-in-out infinite alternate; }
+.darma-stage.is-speaking .darma-halo { border-color:var(--app-cyan); box-shadow:0 0 24px color-mix(in srgb,var(--app-cyan) 45%,transparent); }
+.darma-reply { min-height:52px; margin:8px 2px; color:var(--app-text); font-size:13px; line-height:1.45; }
+.darma-actions { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:8px; }
+.darma-form { display:grid; gap:8px; }
+.darma-feedback { display:grid; gap:8px; margin:8px 0; padding:10px; border:1px solid var(--app-border); border-radius:7px; background:var(--app-sunken); }
+.darma-feedback small { color:var(--app-muted); line-height:1.35; }
+.darma-feedback p { margin:0; color:var(--app-text); font-size:12px; line-height:1.4; }
+.darma-boundary { display:block; margin-top:8px; color:var(--app-muted); line-height:1.35; }
+.darma-workers { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin:8px 0; }
+.darma-workers>span { display:flex; flex-direction:column; min-height:44px; padding:7px 8px; border:1px solid var(--app-border); border-radius:6px; background:var(--app-sunken); }
+.darma-workers strong { font-size:11px; }
+.darma-workers small { color:var(--app-muted); }
+.darma-worker-results { max-height:136px; overflow:auto; margin:6px 0; padding:6px 8px; border:1px solid var(--app-border); border-radius:6px; }
+.darma-worker-results p { margin:4px 0; font-size:11px; }
+@keyframes darma-arrive { from { opacity:0; transform:translateY(12px) scale(.98); } to { opacity:1; transform:none; } }
+@keyframes darma-breathe { 0%,100% { transform:scale(1) translateY(0); } 50% { transform:scale(1.018) translateY(-2px); } }
+@keyframes darma-halo { to { transform:rotate(360deg); } }
+@keyframes darma-speak { from { transform:scale(1) translateY(0); } to { transform:scale(1.055) translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .darma-trigger,.darma-panel,.darma-stage img,.darma-halo { animation:none; } }
+@media (max-width:640px) { .darma-guide { right:12px; bottom:12px; } .darma-panel { width:calc(100vw - 24px); } }

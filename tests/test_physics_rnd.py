@@ -15,6 +15,7 @@ from aether_engine.physics_rnd import (
     simulate_double_slit,
     simulate_heat_rod,
     simulate_orbit,
+    simulate_pendulum,
     simulate_projectile,
 )
 
@@ -53,6 +54,32 @@ def test_projectile_matches_textbook_solution():
     assert verification["range_error_fraction"] < 1e-6
     assert verification["apex_error_fraction"] < 1e-3
     assert verification["passed"] is True
+
+
+def test_projectile_schematic_tracks_launch_apex_and_landing():
+    result = simulate_projectile(50.0, 30.0)
+    schematic = result["schematic"]
+    trajectory = schematic["trajectory"]
+    assert len(trajectory) == 41
+    assert trajectory[0]["x_m"] == 0
+    assert trajectory[0]["y_m"] == 0
+    assert trajectory[20]["y_m"] == pytest.approx(result["apex_height_m"])
+    assert trajectory[20]["velocity_y_mps"] == pytest.approx(0, abs=1e-12)
+    assert trajectory[-1]["x_m"] == pytest.approx(result["range_m"])
+    assert trajectory[-1]["y_m"] == 0
+    assert trajectory[-1]["time_s"] == pytest.approx(result["flight_time_s"])
+    assert schematic["gravity_vector_mps2"]["y"] == pytest.approx(-result["gravity_mps2"])
+
+
+def test_pendulum_matches_small_angle_period_and_conserves_energy():
+    result = simulate_pendulum(2.0, 10.0)
+    assert result["period_s"] == pytest.approx(2 * pi * sqrt(2.0 / 9.80665))
+    assert result["verification"]["passed"] is True
+    assert result["verification"]["cycle_closure_error_fraction"] < 1e-6
+    assert result["verification"]["energy_drift_fraction"] < 1e-6
+    assert "small-angle approximation" in result["assumptions"]
+    with pytest.raises(ValueError):
+        simulate_pendulum(2.0, 16.0)
 
 
 def test_relativity_reports_known_gamma_and_invariant():
@@ -112,6 +139,57 @@ def test_physics_tool_is_allowlisted_as_read_only():
     assert decision.action.value == "local_read_only"
 
 
+def test_engine_api_exposes_research_with_existing_access_policy(monkeypatch):
+    from aether_engine.server import app
+
+    monkeypatch.setenv("AETHER_API_TOKEN", "test-engine-token")
+
+    async def check():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app, client=("127.0.0.1", 1)),
+            base_url="http://127.0.0.1",
+        ) as client:
+            discovery = await client.get("/api/rnd/experiments")
+            assert discovery.status_code == 200
+            experiments = discovery.json()["experiments"]
+            assert {item["id"] for item in experiments} == {
+                "orbit", "projectile", "pendulum", "relativity", "heat", "double-slit", "grover",
+            }
+            assert "not physical measurements" in discovery.json()["notice"]
+            paths = (await client.get("/openapi.json")).json()["paths"]
+            assert all(item["endpoint"] in paths for item in experiments)
+            response = await client.post("/api/formulas/physics/projectile", json={
+                "speed_mps": 50, "launch_angle_deg": 30,
+            })
+            assert response.status_code == 200
+            assert len(response.json()["schematic"]["trajectory"]) == 41
+            pendulum = await client.post("/api/formulas/physics/pendulum", json={
+                "length_m": 2.0, "initial_angle_deg": 10.0,
+            })
+            assert pendulum.status_code == 200
+            assert pendulum.json()["verification"]["passed"] is True
+            assert pendulum.json()["period_s"] == pytest.approx(2 * pi * sqrt(2.0 / 9.80665))
+            invalid = await client.post("/api/formulas/physics/pendulum", json={
+                "length_m": 2.0, "initial_angle_deg": 16.0,
+            })
+            assert invalid.status_code == 422
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app, client=("192.0.2.1", 1)),
+            base_url="http://test",
+        ) as client:
+            response = await client.post("/api/formulas/physics/projectile", json={
+                "speed_mps": 50, "launch_angle_deg": 30,
+            })
+            assert response.status_code == 401
+            assert (await client.get("/api/rnd/experiments")).status_code == 401
+            authorized = await client.get(
+                "/api/rnd/experiments", headers={"X-Aether-Token": "test-engine-token"},
+            )
+            assert authorized.status_code == 200
+
+    asyncio.run(check())
+
+
 def test_matrix_physics_tool_executes_and_validates(tmp_path):
     from aether_engine.aristotle import execute_matrix_tools
 
@@ -160,6 +238,24 @@ def test_physics_endpoint_returns_verified_result():
             data = response.json()
             assert data["measurement_counts"] == {"10": 64}
             assert data["verification"]["passed"] is True
+
+            projectile = await client.post(
+                "/api/formulas/physics/projectile",
+                headers={"Authorization": "Bearer test-token"},
+                json={"speed_mps": 50, "launch_angle_deg": 30},
+            )
+            assert projectile.status_code == 200
+            data = projectile.json()
+            assert len(data["schematic"]["trajectory"]) == 41
+            assert data["schematic"]["trajectory"][-1]["x_m"] == pytest.approx(data["range_m"])
+            assert (await client.get(
+                "/api/rnd/experiments", headers={"Authorization": "Bearer test-token"},
+            )).status_code == 404
+            assert (await client.post(
+                "/api/formulas/physics/pendulum",
+                headers={"Authorization": "Bearer test-token"},
+                json={"length_m": 2, "initial_angle_deg": 10},
+            )).status_code == 404
 
             rejected = await client.post(
                 "/api/formulas/physics/orbit",

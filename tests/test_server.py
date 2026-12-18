@@ -10,6 +10,7 @@ import httpx
 from starlette.requests import Request
 
 from aether_engine import server
+from aether_engine.salience import assess_salience
 
 
 def test_mobile_task_app_assets_and_private_cache_policy(tmp_path, monkeypatch):
@@ -171,6 +172,84 @@ def test_unified_dispatch_persists_updates_and_broadcasts(monkeypatch, tmp_path)
     assert calls[1][0:2] == ("broadcast", "BUILD_FINISHED")
     assert calls[1][2]["event_id"] == result["event_id"]
     assert calls[1][2]["envelope"] == envelope
+    assert calls[1][2]["attention"] == assess_salience(envelope)
+
+
+def test_salience_marks_explicit_urgent_signals_without_taking_action():
+    attention = assess_salience(
+        {
+            "event": "SYSTEM_ALERT",
+            "node": "MATRIX",
+            "payload": {
+                "severity": "critical",
+                "message": "Immediate safety risk reported.",
+            },
+        }
+    )
+
+    assert attention == {
+        "score": 95,
+        "level": "high",
+        "signals": ["critical_language"],
+        "recommended_action": "human_review",
+        "method": "deterministic_keyword_rules_v1",
+        "actions_taken": False,
+    }
+
+
+def test_salience_leaves_unmarked_signals_low_and_priority_is_advisory():
+    quiet = assess_salience({"event": "PING", "node": "COPERNICUS", "payload": {}})
+    declared = assess_salience(
+        {"event": "BUILD_FINISHED", "node": "ATLAS", "payload": {"priority": "high"}}
+    )
+
+    assert quiet["score"] == 20
+    assert quiet["level"] == "low"
+    assert quiet["recommended_action"] == "none"
+    assert declared["score"] == 80
+    assert declared["signals"] == ["declared_priority_high"]
+    assert declared["recommended_action"] == "human_review"
+    assert declared["actions_taken"] is False
+
+
+def test_attention_queue_filters_high_events_but_preserves_full_log(
+    monkeypatch, tmp_path
+):
+    monkeypatch.setenv("AETHER_DATABASE_PATH", str(tmp_path / "attention.sqlite3"))
+    quiet = {
+        "protocol_version": "1.0.0",
+        "source_lang": "python",
+        "node": "COPERNICUS",
+        "event": "PING",
+        "timestamp": 1_800_000_000,
+        "payload": {},
+    }
+    urgent = {
+        **quiet,
+        "event": "SYSTEM_ALERT",
+        "payload": {"message": "Critical outage requires urgent review."},
+    }
+    for envelope in (quiet, urgent):
+        response = _request(
+            "POST", "/api/v1/unified/dispatch", json=envelope
+        )
+        assert response.status_code == 200
+
+    queue = _request("GET", "/api/v1/unified/attention").json()
+    event_log = _request(
+        "GET", "/api/v1/events", params={"topic": "unified-dispatch"}
+    ).json()
+
+    assert queue["minimum_level"] == "high"
+    assert queue["count"] == 1
+    assert queue["events"][0]["envelope"] == urgent
+    assert queue["events"][0]["attention"]["recommended_action"] == "human_review"
+    assert queue["actions_taken"] is False
+    assert queue["event_log_modified"] is False
+    assert len(event_log) == 2
+    assert {json.loads(event["message"])["event"] for event in event_log} == {
+        "PING", "SYSTEM_ALERT"
+    }
 
 
 def test_unified_dispatch_rejects_non_loopback_and_invalid_envelopes(

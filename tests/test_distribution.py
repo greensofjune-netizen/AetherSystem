@@ -33,7 +33,8 @@ def test_distribution_is_licensed_and_core_runs_without_extras(tmp_path: Path) -
             "ingested_knowledge.txt",
         }.isdisjoint(names)
         assert not any(
-            name.startswith((".agents/", ".build/", ".venv/", "backups/", "models/"))
+            name.startswith((".agents/", ".github/agents/", ".build/", ".venv/", "backups/", "models/"))
+            or any(part in {"node_modules", "dist", ".vite"} for part in name.split("/"))
             or ".sqlite" in name
             or name.endswith((".pkg", ".gguf", ".log", ".jsonl", ".pyc"))
             for name in names

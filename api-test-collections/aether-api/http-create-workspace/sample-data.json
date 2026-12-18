@@ -1,0 +1,5 @@
+{
+  "repository": "https://example.test/team/project.git",
+  "branch": "main",
+  "runtime": "Python 3.15"
+}

@@ -7,6 +7,7 @@ from aether_engine.model_providers import (
     ProviderMessage,
     ToolCall,
 )
+from aether_engine.model_providers.ollama import OllamaProviderError
 
 
 def test_ollama_chat_uses_typed_request_and_returns_usage(monkeypatch):
@@ -103,6 +104,58 @@ def test_ollama_chat_parses_tool_calls_without_executing_them(monkeypatch):
     ]
     assert response.content == ""
     assert response.tool_calls == (ToolCall(tool.name, {}),)
+
+
+def test_ollama_chat_distinguishes_reasoning_only_from_empty_response(monkeypatch):
+    provider = OllamaProvider()
+    monkeypatch.setattr(
+        provider,
+        "request",
+        lambda path, payload=None: {
+            "model": "qwen-local",
+            "message": {
+                "content": "",
+                "thinking": "private reasoning must not be surfaced",
+            },
+        },
+    )
+
+    try:
+        provider.chat(
+            ChatRequest("qwen-local", (ProviderMessage("user", "Answer"),))
+        )
+    except OllamaProviderError as error:
+        assert "reasoning without a final answer" in str(error)
+        assert "private reasoning" not in str(error)
+    else:
+        raise AssertionError("Expected reasoning-only output to be rejected.")
+
+
+def test_ollama_request_reports_timeout_separately(monkeypatch):
+    provider = OllamaProvider(timeout=0.1)
+
+    class TimedOutConnection:
+        sock = None
+
+        def request(self, *args, **kwargs):
+            raise TimeoutError("socket timed out")
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(
+        provider,
+        "connection_factory",
+        lambda *args, **kwargs: TimedOutConnection(),
+    )
+
+    try:
+        provider.request("/api/chat", {"model": "qwen-local"})
+    except OllamaProviderError as error:
+        assert "timed out after 0.1s" in str(error)
+        assert isinstance(error.__cause__, TimeoutError)
+    else:
+        raise AssertionError("Expected Ollama timeout to be surfaced.")
 
 
 def test_ollama_list_models_returns_typed_capabilities_and_health(monkeypatch):

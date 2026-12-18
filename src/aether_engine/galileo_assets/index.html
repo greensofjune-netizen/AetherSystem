@@ -57,8 +57,8 @@
           <button type="button" class="tab" data-tab="matrix">Matrix actions</button>
         </nav>
         <section id="chat-panel" class="panel chat-panel" aria-label="Chat">
-          <div class="chat-meta"><div><span class="eyebrow">YOUR LOCAL COMPANION</span><h2 id="chat-title">A little more clarity.</h2><p id="model-status" class="model-status" role="status">Loading the local model…</p></div><div class="model-field"><label for="model">INSTALLED LOCAL MODEL</label><select id="model" disabled><option value="">Loading models…</option></select></div></div>
-          <p class="privacy-note"><span aria-hidden="true">✧</span> Chat history and selected text/images are saved locally and sent only to local Ollama. Native voice stays on-device; browser voice may use your browser vendor's speech service. Matrix actions require separate manual confirmation; the model cannot execute them.</p>
+          <div class="chat-meta"><div><span class="eyebrow">YOUR LOCAL COMPANION</span><h2 id="chat-title">A little more clarity.</h2><p id="model-status" class="model-status" role="status">Loading the local model…</p></div><div class="model-field"><label id="assistant-label" for="assistant">COMPANION</label><select id="assistant"><option value="galileo">Galileo</option><option value="darma">Darma</option></select><label for="model">INSTALLED LOCAL MODEL</label><select id="model" disabled><option value="">Loading models…</option></select></div></div>
+          <p class="privacy-note"><span aria-hidden="true">✧</span> Chat history and selected text/images are saved locally and sent only to local Ollama. Local voice recordings are transcribed on this computer and are not saved. Matrix actions require separate manual confirmation; the model cannot execute them.</p>
           <details class="inscription-preview">
             <summary>Four-mode inscription preview</summary>
             <p class="inscription-note">Exact English is always preserved. Latin, Egyptian transliteration, and Old Babylonian/Akkadian transliteration are shown only for reviewed phrasebook entries. These are display-only approximations and never become commands.</p>
@@ -89,12 +89,23 @@
                 <label id="image-label" class="attach-button" for="images" aria-disabled="true"><span aria-hidden="true">▧</span> Add images</label>
                 <input id="images" type="file" multiple accept="image/jpeg,image/png,image/webp">
                 <span id="image-hint" class="attachment-hint">Select a model with vision support to attach images.</span>
-                <button id="voice-input" class="voice-button" type="button">Start voice input</button>
+                <button id="snapshot-start" class="voice-button" type="button">Open camera</button>
+                <button id="voice-input" class="voice-button" type="button">Start local voice</button>
                 <button id="native-voice-input" class="voice-button" type="button" hidden>Start on-device voice</button>
+                <span id="reading-voice-controls"><label for="reading-voice">Reading voice</label>
+                <select id="reading-voice"><option value="local">Local neural voice</option><option value="browser">Browser voice</option></select>
+                <label for="reading-rate">Pace</label>
+                <input id="reading-rate" type="range" min="0.7" max="1.2" step="0.05" value="0.9"></span>
                 <button id="stop-speaking" class="voice-button" type="button">Stop reading aloud</button>
                 <span id="voice-status" class="attachment-hint" role="status" aria-live="polite"></span>
               </div><div class="send-actions"><button id="retry" class="voice-button" type="button" hidden>Retry draft</button><button id="stop-response" class="voice-button" type="button" hidden>Stop response</button><button id="send" class="send-button" type="submit">Send <span aria-hidden="true">↑</span></button></div></div>
             </form>
+            <div id="snapshot-panel" hidden>
+              <video id="snapshot-preview" autoplay playsinline muted aria-label="Camera preview"></video>
+              <div><button id="snapshot-take" class="voice-button" type="button">Take snapshot</button><button id="snapshot-stop" class="voice-button" type="button">Close camera</button></div>
+              <p class="attachment-hint">Snapshots are attached to the draft and saved locally when sent.</p>
+            </div>
+            <p id="snapshot-status" class="attachment-hint" role="status" aria-live="polite"></p>
             <p id="chat-progress" class="attachment-hint" role="status" aria-live="polite">Enter to send · Shift+Enter for a new line.</p>
             <p class="composer-footnote">GALILEO CAN MAKE MISTAKES. CHECK IMPORTANT DETAILS.</p>
           </div>
@@ -156,10 +167,12 @@
             </div>
             <div class="command-station round-table-station">
               <h3>Round Table</h3>
-              <p>Four equal seats — Scribe, Engineer, Jester, Empath — answer the same question independently on the local model. Every seat pairs its position with its strongest counterpoint, uncertainty is required, and no voice chairs the table. The table deliberates only; it decides and executes nothing.</p>
+              <p>Twelve equal seats — Scribe, Engineer, Jester, Empath, Scientist, Mathematician, Botanist, Ethicist, Corpsman, Psychologist, Biologist, and Zoologist — deliberate independently on the local model. Every seat offers a counterpoint and uncertainty; no voice chairs the table. The table deliberates only; it decides and executes nothing.</p>
               <form id="round-table-form" aria-label="Convene the round table">
-                <label for="round-table-question">Question for the table</label>
-                <textarea id="round-table-question" maxlength="2000" rows="2" required></textarea>
+                <label for="round-table-question">Question or context</label>
+                <textarea id="round-table-question" maxlength="2000" rows="2" placeholder="Leave blank to invite topic nominations"></textarea>
+                <label><input id="round-table-open-agenda" type="checkbox"> Let each seat nominate a topic</label>
+                <label><input id="round-table-balanced" type="checkbox"> Steelman both sides</label>
                 <label for="round-table-model">Local model</label>
                 <input id="round-table-model" value="qwen3.5:4b" maxlength="200" required spellcheck="false" autocapitalize="none">
                 <button type="submit" id="round-table-convene" class="voice-button">Convene the table</button>
@@ -368,6 +381,13 @@
                 <p>Compare baseline and policy-guided local-model output across eight bounded scenarios. No tools, writes, persistence, radio actions, or consciousness claim.</p>
               </header>
               <p class="darma-notice">A run measures explicit output evidence such as uncertainty, adaptation, safety, and cultural limits. It does not measure subjective experience, qualia, selfhood, moral worth, or consciousness.</p>
+              <section class="darma-drill-toolbox" aria-labelledby="darma-drill-toolbox-title">
+                <h3 id="darma-drill-toolbox-title">Recovery drill toolbox</h3>
+                <p>Read-only protocols, from simple restart checks to corrupt-backup rejection. Darma cannot assign tasks, write events, or execute drills.</p>
+                <button id="darma-drills-refresh" type="button" class="voice-button">Load recovery protocols</button>
+                <p id="darma-drills-status" class="darma-status" role="status" aria-live="polite">Protocols have not been loaded.</p>
+                <ol id="darma-drill-protocols" aria-label="Recovery drill protocols"></ol>
+              </section>
               <form id="darma-form" class="darma-form" aria-label="Run Darma evaluation">
                 <label for="darma-model">Local model<input id="darma-model" name="model" type="text" maxlength="200" required></label>
                 <label for="darma-repetitions">Repetitions<input id="darma-repetitions" name="repetitions" type="number" min="1" max="3" step="1" value="1" required></label>

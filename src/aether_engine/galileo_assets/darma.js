@@ -10,6 +10,9 @@
   const repetitions = document.getElementById("darma-repetitions");
   const summary = document.getElementById("darma-summary");
   const results = document.getElementById("darma-results");
+  const drillButton = document.getElementById("darma-drills-refresh");
+  const drillStatus = document.getElementById("darma-drills-status");
+  const drillList = document.getElementById("darma-drill-protocols");
 
   function request(path, body) {
     return fetch(path, {
@@ -39,6 +42,57 @@
     row.append(runCell, countCell, statusCell, hashCell);
     return row;
   }
+
+  async function loadRecoveryDrills() {
+    drillButton.disabled = true;
+    drillStatus.textContent = "Loading read-only recovery protocols…";
+    drillList.replaceChildren();
+    try {
+      const response = await fetch("/api/recovery-drills", {
+        credentials: "same-origin",
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      });
+      const value = await response.json();
+      if (!response.ok) throw new Error(value.detail || `Request failed (${response.status}).`);
+      if (value.mode !== "read-only-planning" || value.actions_executed !== false || !Array.isArray(value.protocols)) {
+        throw new Error("Recovery protocol response did not match the read-only contract.");
+      }
+      for (const protocol of value.protocols) {
+        const item = document.createElement("li");
+        const heading = document.createElement("strong");
+        heading.textContent = `Level ${protocol.level}: ${protocol.name}`;
+        const description = document.createElement("p");
+        description.textContent = `${protocol.purpose} ${protocol.scope}`;
+        const tasks = document.createElement("ul");
+        for (const task of protocol.tasks) {
+          const taskItem = document.createElement("li");
+          taskItem.textContent = `${task.title}: ${task.acceptance}`;
+          tasks.append(taskItem);
+        }
+        const events = document.createElement("p");
+        events.textContent = `Expected events: ${protocol.expectedEvents.join(" · ")}`;
+        const behaviors = document.createElement("ul");
+        for (const behavior of protocol.behaviors) {
+          const behaviorItem = document.createElement("li");
+          behaviorItem.textContent = behavior.description;
+          behaviors.append(behaviorItem);
+        }
+        const boundary = document.createElement("p");
+        boundary.textContent = `${protocol.completionRule} ${protocol.completionMeaning}`;
+        item.append(heading, description, tasks, events, behaviors, boundary);
+        drillList.append(item);
+      }
+      drillStatus.textContent = `Loaded ${value.protocols.length} protocols. No tasks or events were written.`;
+    } catch (error) {
+      drillStatus.textContent = `Recovery protocols unavailable: ${error.message}`;
+    } finally {
+      drillButton.disabled = false;
+    }
+  }
+
+  drillButton?.addEventListener("click", () => { void loadRecoveryDrills(); });
+  if (drillButton) void loadRecoveryDrills();
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();

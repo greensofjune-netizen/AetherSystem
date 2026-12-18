@@ -17,6 +17,8 @@ flowchart LR
     CLI["Aether CLI"]
     API["Aether REST API<br/>aether-server"]
     Store[("Task and event SQLite store")]
+   Salience["Deterministic salience<br/>advisory scoring"]
+   ReviewQueue["Derived attention view<br/>human review only"]
     Backup["JSON export and backup"]
     Producer["Browser helper / SDK / C bridge / LOS producer"]
     SSE["Unified state and SSE subscribers"]
@@ -42,9 +44,13 @@ flowchart LR
     CLI --> Backup
     User --> API
     API --> Store
+   Store -->|recent dispatch records| Salience
+   Salience -->|annotated live dispatch| SSE
+   Salience -.->|high score: recommend review| ReviewQueue
+   ReviewQueue --> User
     API --> Backup
     Producer -->|HTTP unified dispatch| API
-    API -->|durable replay and live updates| SSE
+   Store -->|durable replay| SSE
     API --> Runtime
     Runtime -->|API text chat| GGUF
     Runtime -->|API image chat| Ollama
@@ -91,6 +97,107 @@ See the implementations in [server.py](./src/aether_engine/server.py),
 
 ## Ordered operation paths
 
+### Local workspace API availability
+
+Run the VS Code task `aether-api: keep online` to watch the local workspace API
+on `127.0.0.1:8000`. It leaves an existing listener alone and starts the live
+workspace API when the port becomes free. A process started by the watchdog is
+restarted after an exit; stop the task to stop its own child process. The task
+requires the workspace virtual environment and `.env`, and runs only while its
+VS Code terminal remains open. It does not detect a hung listener or restart
+Postgres, Azurite, Docker, or the Functions worker. Use `/api/health` to check
+the API and its database separately.
+
+Login and registration share a limit of 10 attempts per ASGI client address
+per 60 seconds. A rejected request returns HTTP 429 and `Retry-After`; health
+and worker callbacks are not subject to this limit. Counters are process-local,
+reset on restart, and do not directly read forwarded address headers. The
+server or a trusted proxy may rewrite the ASGI client address; configure proxy
+trust carefully. At most 4,096 active client addresses are tracked; new
+addresses are rejected while capacity is full. A reverse proxy may make clients
+share an address; multi-process or public deployments need a trusted, shared
+rate limiter at the gateway.
+
+### Preview access and origin protection
+
+Cloudflare Access is not enabled merely because the Pages hostname resolves or
+the Azure API returns a healthy response. The current public preview must not
+be used for private data until Access and origin protection are configured and
+tested. Its SQLite database is ephemeral and may be lost on revision change,
+restart, or scaling. Preserve any data the owner needs before deployment.
+
+The workspace API validates signed `Cf-Access-Jwt-Assertion` headers at the
+origin when `ENVIRONMENT` is `Preview` or `Production`, or when
+`AETHER_REQUIRE_CLOUDFLARE_ACCESS=true`. Install the workspace
+API requirements, then configure `AETHER_CF_ACCESS_TEAM_DOMAIN` to the exact
+HTTPS Cloudflare Access team domain and `AETHER_CF_ACCESS_AUDIENCE` to the
+private application's audience tag. With the guard enabled, missing or invalid
+configuration and assertions fail closed. Only the explicitly listed public
+health and Foundation GET/HEAD endpoints bypass this guard; a valid Access
+assertion does not replace the application's account session.
+
+Create an Access allow policy for the intended user before enabling the origin
+guard. Ensure it covers the private workspace and its `/api/` requests on every
+hostname that can reach the Pages worker, including preview aliases. Test an
+authorized session, an unauthorized browser, a direct Azure-origin request,
+and the public Foundation page. Confirm direct requests cannot access private
+routes, including when a forged assertion is supplied. Restrict or remove any
+unprotected alternate origins; do not rely on a Cloudflare IP range alone.
+Access configuration, durable database recovery, and independent human review
+remain unverified until separately tested.
+
+The Functions worker can authenticate callbacks through a Cloudflare Access
+application using a service token. Configure `AETHER_API_INTERNAL_URL` to the
+protected HTTPS origin and supply `AETHER_CF_ACCESS_CLIENT_ID` and
+`AETHER_CF_ACCESS_CLIENT_SECRET` as protected worker settings. Both settings
+are required together; credentials are not sent over HTTP or followed through
+redirects. The Access service-auth policy must issue an assertion accepted by
+the API's configured team and audience. The per-job callback token remains
+required. Verify the policy and callback flow before enabling production jobs;
+do not place the service secret in source control or browser assets.
+
+Repair diagnostics and repair patches are disabled at the workspace API until
+an isolated worker and a trusted, action-specific approval workflow exist. A
+client-supplied approval flag is not an independent authorization record.
+
+Local device inventory is disabled by default. To opt in on a trusted Windows
+computer, start the workspace API with `ENVIRONMENT=development` and
+`AETHER_LOCAL_DEVICE_TOOLS=true`, bind it to loopback, and sign in. The endpoint
+rejects non-loopback callers and preview/production environments. Keep the web
+development server on loopback too, and do not forward it through an untrusted
+proxy: trusted proxy settings can affect the client address seen by the API.
+The inventory reports present USB, network, and Bluetooth adapter names without
+device IDs, and queries hotspot state without changing it. It does not send
+files, pair devices, or start a hotspot. AirDrop and cross-platform transfer are
+not implemented; supported status on other platforms is not asserted.
+
+The on-demand Defender snapshot has a separate opt-in:
+`AETHER_LOCAL_SECURITY_TOOLS=true` with `ENVIRONMENT=development`, an
+authenticated session, and loopback-only API and web servers. Do not expose a
+development proxy to other hosts. The snapshot reports Defender status and the
+count of detections in the last 30 days without file paths; unavailable data
+remains unknown. It is not continuous monitoring, a malware scan, remediation,
+or proof that the computer is clean. No external devices are inspected.
+
+The temporary-file cleanup preview is independently disabled by default. To
+enable it locally, set `AETHER_LOCAL_CLEANUP_PREVIEW=true` and
+`ENVIRONMENT=development`, use an authenticated session, and bind both API
+and web development servers to loopback without exposing a proxy. It counts
+only top-level regular files in the server process's Windows `TEMP` directory,
+up to 500 entries, without returning names or deleting files. Partial and
+unavailable results are reported explicitly. Files may be in use; the observed
+size is not an estimate of space safe to reclaim. This is not a malware scan or
+a tool for inspecting remote devices.
+
+The engine API, not the workspace API, exposes `GET /api/rnd/experiments` and
+the physics experiment routes. For example, `POST /api/formulas/physics/projectile`
+accepts `speed_mps` and `launch_angle_deg`, optionally `gravity_mps2` and `steps`.
+It returns 41 trajectory samples, velocity and gravity vectors, and assumptions
+for a drag-free, level-ground simulation. The engine-only pendulum route accepts
+`length_m` and `initial_angle_deg` and models undamped small-angle motion.
+These are mathematical simulations, not measurements or physical build plans.
+The engine's existing loopback/token access policy applies to these routes.
+
 ### 1. Core tasks and history
 
 1. Select the local database and invoke the CLI, or configure the Aether API
@@ -113,6 +220,16 @@ See the implementations in [server.py](./src/aether_engine/server.py),
    dashboard state is updated and connected subscribers are notified. A
    successful response contains the event ID and notification count; it does
    not prove that a subscriber processed the event.
+   Dispatch records also receive a deterministic, rule-based attention hint
+   for explicit critical, failure, deadline, and priority cues. This
+   reticular-activating-system analogy is advisory only: it does not alter the
+   stored envelope, suppress or reorder events, invoke a model, or take action.
+   Its matched cues are inspectable; absence of a cue does not mean an event is
+   unimportant. High-salience records recommend human review and appear in the
+   derived `GET /api/v1/unified/attention` view (default: high; optional
+   `minimum_level=low|normal|high`). The view covers the recent replay window,
+   is not a separate durable queue, and executes no action. The complete event
+   log remains available. See [salience.py](./src/aether_engine/salience.py).
 4. `GET /api/v1/unified/state` reads the latest durable event.
    `GET /api/v1/unified/stream` sends a snapshot or replays from
    `Last-Event-ID`. The replay window is 500 events; out-of-window cursors

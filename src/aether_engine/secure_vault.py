@@ -1,5 +1,6 @@
 """AetherSystem cryptographic vault with a playful denial response."""
 
+import os
 import random
 import secrets
 
@@ -14,7 +15,11 @@ class JesterShieldVault:
         access_token: str,
         encryption_key: bytes | None = None,
     ) -> None:
-        if not access_token or not access_token.isascii():
+        if (
+            not isinstance(access_token, str)
+            or not access_token
+            or not access_token.isascii()
+        ):
             raise ValueError("access_token must be a non-empty ASCII string")
 
         self._access_token = access_token
@@ -42,6 +47,34 @@ class JesterShieldVault:
                 "a": "A master of continuous transformations!",
             },
         ]
+
+    @classmethod
+    def from_environment(
+        cls, access_token: str | None = None
+    ) -> "JesterShieldVault":
+        """Create a persistent vault from the configured environment secrets."""
+        encoded_key = os.getenv("AETHER_JESTER_VAULT_KEY")
+        if encoded_key is None:
+            raise ValueError("AETHER_JESTER_VAULT_KEY must be configured")
+        configured_token = (
+            os.getenv("AETHER_JESTER_VAULT_ACCESS_TOKEN")
+            if access_token is None
+            else access_token
+        )
+        if configured_token is None:
+            raise ValueError("AETHER_JESTER_VAULT_ACCESS_TOKEN must be configured")
+        return cls(configured_token, encryption_key=encoded_key.encode("ascii"))
+
+    @classmethod
+    def from_keyring(cls, access_token: str | None = None) -> "JesterShieldVault":
+        """Create a vault from credentials stored in the operating system keyring."""
+        from .vault_key_backup import load_vault_credentials_from_keyring
+
+        encryption_key, stored_access_token = load_vault_credentials_from_keyring()
+        return cls(
+            stored_access_token if access_token is None else access_token,
+            encryption_key=encryption_key,
+        )
 
     def secure_data(self, clear_payload: str) -> bytes:
         """Encrypt a UTF-8 string using this vault's Fernet key."""

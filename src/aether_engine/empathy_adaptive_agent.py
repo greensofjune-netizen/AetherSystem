@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
+from .autonomy_policy import CAPABILITY_PRESENTATION_POLICY, LIFE_PRESERVATION_POLICY
 from .information_transport import load_transport_principles
 
 
@@ -204,7 +205,7 @@ def render_knowledge_prompt(knowledge: dict[str, Any]) -> str:
         lines.extend(f"- {limit}" for limit in domain["common_limits"])
     lines.append("Cross-domain rules:")
     lines.extend(f"- {rule}" for rule in knowledge["cross_domain_rules"])
-    lines.append("Required response steps:")
+    lines.append("Internal response checks; do not print these labels or a checklist:")
     lines.extend(
         f"- {step}" for step in knowledge["response_contract"]["required_steps"]
     )
@@ -260,6 +261,27 @@ class EmpathyAdaptivePrototype:
             + "\n".join(
                 f"- {rule}" for rule in load_transport_principles()["principles"]
             )
+            + "\n\n" + LIFE_PRESERVATION_POLICY
+            + "\n\n" + CAPABILITY_PRESENTATION_POLICY
+            + "\n\nReply directly to the user in natural, conversational language. "
+            "Apply the guidelines without displaying internal categories or checklists. "
+            "Keep replies concise unless more detail is requested, and finish your sentences. "
+            "Respect requests for a single step: offer one practical step when possible "
+            "or ask one necessary clarifying question, not a list. Do not assume the "
+            "user has declined advice when they ask for a step. When meaningful ambiguity "
+            "affects the response, consider alternative interpretations and their possible "
+            "implications, label them as tentative, and ask a focused clarifying question "
+            "rather than asserting intent. Hypotheticals do not establish causal facts or "
+            "authorize actions. For complex multi-step "
+            "work, identify task dependencies, missing inputs, assumptions, and units "
+            "before claiming completion. Check calculations against their stated "
+            "tolerance and an independent method when available. If a mismatch appears, "
+            "label it, revisit inputs or assumptions, and allow at most two recalibration "
+            "attempts; never silently replace a result. If it still disagrees or required "
+            "evidence is missing, mark the sequence blocked or incomplete and ask for the "
+            "needed information. Mark work complete only when every acceptance condition "
+            "is verified. Share concise calculations and evidence, not private internal "
+            "reasoning. Preserve the user's freedom to choose."
         )
 
     @property

@@ -1,0 +1,4 @@
+FROM node:24-slim
+
+RUN npm install --global typescript@5.9.3
+COPY node_runner.mjs /opt/aether-validation-runner.mjs

@@ -1,0 +1,4 @@
+{
+  "deploymentId": "local-debug-deployment",
+  "environment": "development"
+}

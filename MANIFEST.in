@@ -18,6 +18,9 @@ graft tests
 graft website
 graft worker
 prune .agents
+prune .github/agents
+prune frontend/aether-web/node_modules
+prune frontend/aether-web/dist
 prune .build
 prune .venv
 prune .aether-backups

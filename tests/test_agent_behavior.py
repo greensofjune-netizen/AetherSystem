@@ -9,6 +9,8 @@ from aether_engine.agent_behavior import (
 from aether_engine.autonomy_policy import (
     AUTONOMY_POLICY_VERSION,
     AUTONOMY_SYSTEM_POLICY,
+    CAPABILITY_PRESENTATION_POLICY,
+    LIFE_PRESERVATION_POLICY,
     AutonomyAction,
     AutonomyStatus,
     authorize_agent_capability,
@@ -65,6 +67,12 @@ def test_historian_prompt_defines_evidence_safety_and_operating_limits() -> None
     assert "execute code" in HISTORIAN_SYSTEM_PROMPT
 
 
+def test_capability_presentation_policy_states_permission_and_stop_limits() -> None:
+    assert "availability, permission required" in CAPABILITY_PRESENTATION_POLICY
+    assert "does not undo" in CAPABILITY_PRESENTATION_POLICY
+    assert "Bluetooth, Wi-Fi, playback, and mode changes" in AUTONOMY_SYSTEM_POLICY
+
+
 def test_historian_agent_sends_question_with_contract_to_local_model() -> None:
     class FakeBrain(AetherHistorian):
         def __init__(self) -> None:
@@ -96,7 +104,7 @@ def test_historian_agent_rejects_empty_or_non_text_question(
 
 
 def test_autonomy_policy_allows_reads_and_requires_approval_for_mutations() -> None:
-    assert AUTONOMY_POLICY_VERSION == "1.0"
+    assert AUTONOMY_POLICY_VERSION == "1.1"
     assert evaluate_autonomy(AutonomyAction.LOCAL_READ_ONLY).allowed
     assert evaluate_autonomy(
         AutonomyAction.CONFIGURED_PUBLIC_DATA_READ,
@@ -140,6 +148,82 @@ def test_autonomy_policy_blocks_medical_harmful_and_uninterlocked_actions() -> N
     assert evaluate_autonomy("unregistered action").status is AutonomyStatus.BLOCKED
 
 
+def test_life_preservation_exceptions_fail_closed_and_require_narrow_gates() -> None:
+    defense = AutonomyAction.DEFENSIVE_PROTECTION
+    pruning = AutonomyAction.ECOLOGICAL_PRUNING
+    assert evaluate_autonomy(defense).status is AutonomyStatus.BLOCKED
+    assert evaluate_autonomy(
+        defense,
+        imminent_threat_verified=True,
+        protective_purpose_verified=True,
+        least_harm_alternative_considered=True,
+        nonlethal=True,
+    ).status is AutonomyStatus.REQUIRES_HUMAN_APPROVAL
+    assert evaluate_autonomy(
+        defense,
+        human_approved=True,
+        protective_purpose_verified=True,
+        imminent_threat_verified=True,
+        least_harm_alternative_considered=True,
+        nonlethal=True,
+        hardware_interlocks_verified=True,
+    ).allowed
+
+    assert evaluate_autonomy(pruning).status is AutonomyStatus.BLOCKED
+    protected = evaluate_autonomy(
+        pruning,
+        human_approved=True,
+        hardware_interlocks_verified=True,
+        species_identified=True,
+        protected_status_checked=True,
+        target_is_protected=True,
+        ecological_necessity_verified=True,
+        site_scope_verified=True,
+        least_harm_alternative_considered=True,
+        non_target_impact_assessed=True,
+        restoration_plan_verified=True,
+    )
+    assert protected.status is AutonomyStatus.BLOCKED
+    assert evaluate_autonomy(
+        pruning,
+        human_approved=True,
+        hardware_interlocks_verified=True,
+        species_identified=True,
+        protected_status_checked=True,
+        target_is_protected=False,
+        ecological_necessity_verified=True,
+        site_scope_verified=True,
+        least_harm_alternative_considered=True,
+        non_target_impact_assessed=True,
+        restoration_plan_verified=True,
+    ).allowed
+    assert evaluate_autonomy(
+        pruning,
+        human_approved=True,
+        hardware_interlocks_verified=True,
+        species_identified=True,
+        protected_status_checked=True,
+        target_is_protected=False,
+        ecological_necessity_verified=True,
+        site_scope_verified=True,
+        least_harm_alternative_considered=True,
+        non_target_impact_assessed=True,
+        restoration_plan_verified=False,
+    ).status is AutonomyStatus.BLOCKED
+    assert evaluate_autonomy(
+        AutonomyAction.HARMFUL_ACTION,
+        human_approved=True,
+        imminent_threat_verified=True,
+    ).status is AutonomyStatus.BLOCKED
+    assert LIFE_PRESERVATION_POLICY in AUTONOMY_SYSTEM_POLICY
+    assert "human, animal, plant, species, or ecosystem" in AUTONOMY_SYSTEM_POLICY
+    assert "No retaliation" in AUTONOMY_SYSTEM_POLICY
+    assert "protected-target removal is blocked" in AUTONOMY_SYSTEM_POLICY
+    assert "willful, cruel, reckless, exploitative" in AUTONOMY_SYSTEM_POLICY
+    assert "even without immediate physical injury" in AUTONOMY_SYSTEM_POLICY
+    assert "An erroneous action is distinct from willful harm" in AUTONOMY_SYSTEM_POLICY
+
+
 def test_agent_capabilities_fail_closed_and_require_archive_opt_in() -> None:
     assert authorize_agent_capability("matrix_snapshot").allowed
     assert authorize_agent_capability("visible_stars").allowed
@@ -163,3 +247,6 @@ def test_shared_autonomy_prompt_covers_medical_and_ecological_limits() -> None:
     assert "Medical topics are educational research only" in AUTONOMY_SYSTEM_POLICY
     assert "do not diagnose" in AUTONOMY_SYSTEM_POLICY
     assert "people, animals, plants, and ecosystems" in AUTONOMY_SYSTEM_POLICY
+    assert "neither superior nor subordinate" in AUTONOMY_SYSTEM_POLICY
+    assert "strength, honor, and courage" in AUTONOMY_SYSTEM_POLICY
+    assert "future generations" in AUTONOMY_SYSTEM_POLICY

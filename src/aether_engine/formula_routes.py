@@ -24,6 +24,7 @@ from .physics_rnd import (
     simulate_double_slit,
     simulate_heat_rod,
     simulate_orbit,
+    simulate_pendulum,
     simulate_projectile,
 )
 from .qed import compton_cross_section, electron_g_factor
@@ -38,6 +39,8 @@ from .quantum_engine import (
 from .spin_network_boundary import compute_spin_network_boundary
 
 formula_router = APIRouter()
+physics_router = APIRouter()
+engine_research_router = APIRouter()
 formula_engine = EngineOrchestrator()
 
 
@@ -100,6 +103,13 @@ class OrbitPhysicsRequest(FormulaRequest):
 class ProjectilePhysicsRequest(FormulaRequest):
     speed_mps: float = Field(ge=1e-3, le=10_000, allow_inf_nan=False)
     launch_angle_deg: float = Field(ge=1, le=89, allow_inf_nan=False)
+    gravity_mps2: float = Field(default=9.80665, ge=1e-3, le=1_000, allow_inf_nan=False)
+    steps: int = Field(default=2_000, strict=True, ge=100, le=100_000)
+
+
+class PendulumPhysicsRequest(FormulaRequest):
+    length_m: float = Field(ge=0.1, le=100, allow_inf_nan=False)
+    initial_angle_deg: float = Field(ge=0.1, le=15, allow_inf_nan=False)
     gravity_mps2: float = Field(default=9.80665, ge=1e-3, le=1_000, allow_inf_nan=False)
     steps: int = Field(default=2_000, strict=True, ge=100, le=100_000)
 
@@ -282,6 +292,18 @@ def _physics_projectile(entry: ProjectilePhysicsRequest) -> dict[str, object]:
         raise HTTPException(422, str(error)) from error
 
 
+def _physics_pendulum(entry: PendulumPhysicsRequest) -> dict[str, object]:
+    try:
+        return simulate_pendulum(
+            entry.length_m,
+            entry.initial_angle_deg,
+            gravity_mps2=entry.gravity_mps2,
+            steps=entry.steps,
+        )
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+
+
 def _physics_relativity(entry: RelativityPhysicsRequest) -> dict[str, object]:
     try:
         return relativity_report(
@@ -399,6 +421,9 @@ PHYSICS_ORBIT_CAPABILITY = EngineCapability("formula.physics-orbit", _physics_or
 PHYSICS_PROJECTILE_CAPABILITY = EngineCapability(
     "formula.physics-projectile", _physics_projectile
 )
+PHYSICS_PENDULUM_CAPABILITY = EngineCapability(
+    "formula.physics-pendulum", _physics_pendulum
+)
 PHYSICS_RELATIVITY_CAPABILITY = EngineCapability(
     "formula.physics-relativity", _physics_relativity
 )
@@ -425,6 +450,7 @@ formula_engine.register(LOS_LINK_CAPABILITY)
 formula_engine.register(INFORMATION_TRANSPORT_CAPABILITY)
 formula_engine.register(PHYSICS_ORBIT_CAPABILITY)
 formula_engine.register(PHYSICS_PROJECTILE_CAPABILITY)
+formula_engine.register(PHYSICS_PENDULUM_CAPABILITY)
 formula_engine.register(PHYSICS_RELATIVITY_CAPABILITY)
 formula_engine.register(PHYSICS_HEAT_CAPABILITY)
 formula_engine.register(PHYSICS_DOUBLE_SLIT_CAPABILITY)
@@ -471,14 +497,14 @@ def information_transport_formula(
     )
 
 
-@formula_router.post("/api/formulas/physics/orbit")
+@physics_router.post("/api/formulas/physics/orbit")
 def physics_orbit_formula(
     entry: OrbitPhysicsRequest, request: Request
 ) -> dict[str, object]:
     return request.app.state.engine_runtime.execute(PHYSICS_ORBIT_CAPABILITY, entry)
 
 
-@formula_router.post("/api/formulas/physics/projectile")
+@physics_router.post("/api/formulas/physics/projectile")
 def physics_projectile_formula(
     entry: ProjectilePhysicsRequest, request: Request
 ) -> dict[str, object]:
@@ -487,7 +513,7 @@ def physics_projectile_formula(
     )
 
 
-@formula_router.post("/api/formulas/physics/relativity")
+@physics_router.post("/api/formulas/physics/relativity")
 def physics_relativity_formula(
     entry: RelativityPhysicsRequest, request: Request
 ) -> dict[str, object]:
@@ -496,14 +522,14 @@ def physics_relativity_formula(
     )
 
 
-@formula_router.post("/api/formulas/physics/heat")
+@physics_router.post("/api/formulas/physics/heat")
 def physics_heat_formula(
     entry: HeatRodPhysicsRequest, request: Request
 ) -> dict[str, object]:
     return request.app.state.engine_runtime.execute(PHYSICS_HEAT_CAPABILITY, entry)
 
 
-@formula_router.post("/api/formulas/physics/double-slit")
+@physics_router.post("/api/formulas/physics/double-slit")
 def physics_double_slit_formula(
     entry: DoubleSlitPhysicsRequest, request: Request
 ) -> dict[str, object]:
@@ -512,11 +538,41 @@ def physics_double_slit_formula(
     )
 
 
-@formula_router.post("/api/formulas/physics/grover")
+@physics_router.post("/api/formulas/physics/grover")
 def physics_grover_formula(
     entry: GroverPhysicsRequest, request: Request
 ) -> dict[str, object]:
     return request.app.state.engine_runtime.execute(PHYSICS_GROVER_CAPABILITY, entry)
+
+
+@engine_research_router.get("/api/rnd/experiments")
+def list_engine_research_experiments() -> dict[str, object]:
+    experiments = (
+        ("orbit", "Two-body orbit with a fixed central mass"),
+        ("projectile", "Drag-free motion with level launch and landing"),
+        ("pendulum", "Small-angle oscillation without damping"),
+        ("relativity", "Special relativity in an inertial frame"),
+        ("heat", "One-dimensional heat diffusion"),
+        ("double-slit", "Idealized double-slit interference"),
+        ("grover", "Simulated two-qubit Grover search"),
+    )
+    return {
+        "experiments": [
+            {"id": name, "endpoint": f"/api/formulas/physics/{name}", "model": model}
+            for name, model in experiments
+        ],
+        "notice": "Mathematical simulations; not physical measurements.",
+    }
+
+
+@engine_research_router.post("/api/formulas/physics/pendulum")
+def physics_pendulum_formula(
+    entry: PendulumPhysicsRequest, request: Request
+) -> dict[str, object]:
+    return request.app.state.engine_runtime.execute(PHYSICS_PENDULUM_CAPABILITY, entry)
+
+
+formula_router.include_router(physics_router)
 
 
 @formula_router.post("/api/formulas/qed/g-factor")

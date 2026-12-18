@@ -1,10 +1,37 @@
 from __future__ import annotations
 
 import asyncio
+import subprocess
+import sys
+from pathlib import Path
 
 import httpx
 
-from app import app, my_custom_logic
+from aether_api.api.live import app as live_app
+from aether_engine.server import app, my_custom_logic
+from app import app as workspace_app
+
+
+def test_workspace_entry_point_selects_live_api() -> None:
+    assert workspace_app is live_app
+
+
+def test_workspace_api_imports_without_repository_root_on_pythonpath() -> None:
+    source_root = Path(__file__).resolve().parents[1] / "src"
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            "-c",
+            "import sys; sys.path.insert(0, sys.argv[1]); import aether_api.api.live",
+            str(source_root),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
 
 
 def _get_process(**params: str) -> httpx.Response:

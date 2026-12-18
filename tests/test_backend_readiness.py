@@ -15,6 +15,8 @@ from threading import Barrier
 import httpx
 import pytest
 
+from aether_engine.salience import assess_salience
+
 ROOT = Path(__file__).resolve().parents[1]
 SERVER = """
 import socket
@@ -23,13 +25,14 @@ from pathlib import Path
 from threading import Thread
 
 import uvicorn
+from aether_engine.server import app
 
 with socket.socket() as listener:
     listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     listener.bind(("127.0.0.1", int(sys.argv[2])))
     listener.listen(128)
     server = uvicorn.Server(uvicorn.Config(
-        "aether_engine.server:app", log_level="warning", access_log=False,
+        app, log_level="warning", access_log=False,
     ))
     def stop_on_input():
         sys.stdin.readline()
@@ -774,6 +777,7 @@ def test_monitor_task_details_editing_and_restart(tmp_path: Path, app_path: str)
                 result = route.fetch()
                 assert result.status == 200
                 held.append((route, result))
+                page.evaluate("() => { window.__aetherEditAcknowledgementHeld = true; }")
 
             page.route(f"**/api/v1/tasks/{task_id}", hold_acknowledgement, times=1)
             page.get_by_role("button", name="Save changes", exact=True).click()
@@ -786,6 +790,7 @@ def test_monitor_task_details_editing_and_restart(tmp_path: Path, app_path: str)
             expect(row).to_contain_text("Original description")
             editor.evaluate("(form) => form.requestSubmit()")
             assert len(patches) == 2, "A pending edit must block duplicate submissions"
+            page.wait_for_function("() => window.__aetherEditAcknowledgementHeld === true")
             assert len(held) == 1
             held[0][0].fulfill(response=held[0][1])
             expect(editor).to_be_hidden()
@@ -1262,10 +1267,12 @@ def test_stream_cursor_errors_reset_and_reconnect(tmp_path: Path, cursor: str) -
         }
         for sequence in range(1, 502)
     ]
+    latest_envelope = {**envelope, "payload": {"sequence": 501}}
     latest = {
         "event_id": 501,
         "created_at": timestamp,
-        "envelope": {**envelope, "payload": {"sequence": 501}},
+        "envelope": latest_envelope,
+        "attention": assess_salience(latest_envelope),
     }
     with running_backend(tmp_path) as client:
         restored = client.post(
@@ -1412,6 +1419,7 @@ def test_acknowledged_writes_survive_abrupt_backend_stop(tmp_path: Path) -> None
                     "event_id": event["id"],
                     "created_at": event["created_at"],
                     "envelope": acknowledged["envelope"],
+                    "attention": assess_salience(acknowledged["envelope"]),
                 }
             )
         with client.stream(
@@ -1497,6 +1505,7 @@ def test_concurrent_clients_preserve_every_write_after_restart(tmp_path: Path) -
                     "event_id": event["id"],
                     "created_at": event["created_at"],
                     "envelope": dispatches[event["id"]],
+                    "attention": assess_salience(dispatches[event["id"]]),
                 }
             )
         with client.stream(

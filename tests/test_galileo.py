@@ -94,6 +94,50 @@ def test_ollama_memory_error_is_exposed(monkeypatch):
         galileo.ollama_request("/api/chat", {"model": galileo.DEFAULT_MODEL})
 
 
+def test_round_table_open_agenda_api_returns_seat_topic_nominations(tmp_path):
+    provider = Mock()
+    provider.chat.return_value = ChatResult(
+        galileo.DEFAULT_MODEL,
+        "TOPIC: Seed resilience and shared stewardship.\n"
+        "PROPOSITION: Communities should prioritize planting trees.\n"
+        "FOR_CASE: Resilient seeds may support diverse habitats.\n"
+        "FOR_EVIDENCE: Field observations could support this case.\n"
+        "FOR_UNCERTAINTY: Conditions vary by species.\n"
+        "AGAINST_CASE: Planting choices can disrupt existing ecosystems.\n"
+        "AGAINST_EVIDENCE: Local habitat surveys may show competing needs.\n"
+        "AGAINST_UNCERTAINTY: Long-term effects may be unknown.\n"
+        "ASSESSMENT: Evidence depends on the local ecosystem.\n"
+        "WHAT_WOULD_CHANGE: Better long-term local data could change this view.",
+    )
+    app = galileo.create_app(tmp_path, token="test", model_provider=provider)
+
+    async def check():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app, client=("127.0.0.1", 1)),
+            base_url="http://127.0.0.1",
+        ) as client:
+            await client.get("/?token=test")
+            page = await client.get("/")
+            assert 'id="round-table-balanced"' in page.text
+            response = await client.post(
+                "/api/round-table/convene",
+                json={
+                    "model": galileo.DEFAULT_MODEL,
+                    "open_agenda": True,
+                    "balanced": True,
+                },
+            )
+            assert response.status_code == 200
+            report = response.json()
+            assert report["mode"] == "open_agenda_balanced"
+            assert len(report["seats"]) == 12
+            assert all(seat["topic"] for seat in report["seats"])
+            assert report["all_seats_balanced"] is True
+            assert provider.chat.call_count == 12
+
+    asyncio.run(check())
+
+
 def test_galileo_propulsion_browsing_and_chat_context(tmp_path, monkeypatch):
     from aether_engine.propulsion_matrix import (
         KineticPropulsionArchive,
@@ -156,6 +200,13 @@ def test_galileo_chat_attachments_history_and_reopen(tmp_path, monkeypatch):
             assert 'id="enable-inscriptions"' in bootstrap.text
             assert 'data-mode="egyptian_transliteration"' in bootstrap.text
             assert 'data-mode="old_babylonian_transliteration"' in bootstrap.text
+            assert 'id="darma-drill-toolbox-title"' in bootstrap.text
+            drill_catalog = await client.get("/api/recovery-drills")
+            assert drill_catalog.status_code == 200
+            assert drill_catalog.json()["mode"] == "read-only-planning"
+            assert drill_catalog.json()["actions_executed"] is False
+            assert [item["level"] for item in drill_catalog.json()["protocols"]] == [1, 2, 3, 4]
+            assert "no callable tools" in drill_catalog.json()["limitations"][0]
             assert (await client.get("/health")).json()["application"] == "Galileo"
             valid_language = await client.get(
                 "/api/languages/validate", params={"q": "sux"}
@@ -243,6 +294,24 @@ def test_galileo_chat_attachments_history_and_reopen(tmp_path, monkeypatch):
             assert (await client.get(url)).json()["messages"][-1][
                 "content"
             ] == "Test reply"
+            darma_message = await client.post(
+                url + "/messages",
+                json={"message": "What do you see?", "assistant": "darma"},
+            )
+            assert darma_message.status_code == 200, darma_message.text
+            darma_request = provider.chat.call_args.args[0]
+            assert "isolated empathy/adaptability prototype" in darma_request.messages[0].content
+            assert darma_request.messages[1].images == (image_data,)
+            assert darma_request.messages[-1].content == "What do you see?"
+            assert darma_request.tools == ()
+            darma_saved = darma_message.json()["conversation"]["messages"][-1]
+            assert darma_saved["companion"] == "darma"
+            assert (
+                await client.post(
+                    url + "/messages",
+                    json={"message": "Hello", "assistant": "unknown"},
+                )
+            ).status_code == 422
             assert len((await client.get("/api/conversations")).json()) == 1
             for asset in [
                 "/galileo.js",
@@ -287,7 +356,7 @@ def test_galileo_chat_attachments_history_and_reopen(tmp_path, monkeypatch):
 
     asyncio.run(check())
     reopened = galileo.ConversationStore(tmp_path)
-    assert len(reopened.get(reopened.list()[0]["id"])["messages"]) == 4
+    assert len(reopened.get(reopened.list()[0]["id"])["messages"]) == 6
     if os.name != "nt":  # POSIX file modes are not Windows ACLs
         assert reopened.path.stat().st_mode & 0o777 == 0o600
         assert tmp_path.stat().st_mode & 0o777 == 0o700

@@ -1,5 +1,5 @@
-"""Uvicorn entry point for the complete Aether Engine REST API."""
+"""Uvicorn entry point for the Aether System REST API."""
 
-from aether_engine.server import app, my_custom_logic
+from aether_api import app
 
-__all__ = ["app", "my_custom_logic"]
+__all__ = ["app"]

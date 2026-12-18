@@ -1,0 +1,29 @@
+{
+  "name": "debug-console-control",
+  "displayName": "Aether Debug Console Control",
+  "description": "Local controls for the VS Code Debug Console and active debug session status.",
+  "version": "0.1.0",
+  "publisher": "aether-local",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "aetherDebugConsole.focus",
+        "title": "Aether: Focus Debug Console"
+      },
+      {
+        "command": "aetherDebugConsole.reportSession",
+        "title": "Aether: Report Active Debug Session"
+      }
+    ]
+  }
+}
